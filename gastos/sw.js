@@ -1,6 +1,6 @@
 // Service worker de Gastos: guarda solo la pagina y los iconos para abrir sin red.
 // Nunca toca los datos (/api/...), el enlace del tunel ni otras webs.
-const CACHE = 'gastos-v1';
+const CACHE = 'gastos-v2';
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -28,12 +28,12 @@ main{padding:20px 24px;max-width:1200px;margin:auto}
 .card small{color:var(--mut);display:block;margin-bottom:4px}
 .card .v{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 .neg{color:var(--deu)}.pos{color:var(--ing)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .sec h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
 .sec h2 i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .sec h2 span{margin-left:auto;font-variant-numeric:tabular-nums}
 .row{display:flex;align-items:center;gap:8px;padding:3px 0}
-.row input[type=text]{flex:1;min-width:0}
+.row input[type=text]{flex:1;min-width:0;width:0}
 .row input[type=number]{width:96px;text-align:right}
 input[type=text],input[type=number]{background:transparent;border:1px solid transparent;border-radius:6px;color:var(--tx);padding:5px 8px;font:inherit}
 input[type=text]:hover,input[type=number]:hover{border-color:var(--line)}
@@ -61,35 +61,72 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 .stat{flex:1;min-width:120px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .stat small{font-size:12px;margin:0 0 2px;display:block}
 .stat b{font-size:20px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
-@media(max-width:800px){.pair{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px}
+@media(max-width:800px){.pair{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:1fr 1fr}.grid{grid-template-columns:minmax(0,1fr)}}
 .grip{touch-action:none}
-@media(hover:none){.x{opacity:.55}.grip{opacity:.8;width:24px;font-size:18px}}
-@media(max-width:600px){
- header{padding:10px 12px;gap:8px}
- h1{font-size:16px;margin:0 4px 0 0}
- .month b{min-width:0;font-size:15px}
- header button{padding:6px 9px;font-size:13px}
- main{padding:12px}
- .cards{gap:10px}
- .card{padding:10px 12px}
- .card .v{font-size:20px}
- .cards .card:last-child{grid-column:1/-1}
- .row{gap:6px}
- .row input[type=number]{width:84px}
- .chart{flex-wrap:wrap;justify-content:center}
- .stat b{font-size:17px}
- #oList .row,#dList .row{border-bottom:1px solid var(--line);padding:6px 0}
- .pair .row{display:grid;grid-template-columns:24px 1fr 1fr 1fr 30px;gap:2px 6px}
- .pair .row>*{width:auto!important;min-width:0}
- .pair .row>:nth-child(1){grid-area:1/1}
- .pair .row>:nth-child(2){grid-area:1/2/2/5}
- .pair .row>:nth-child(6){grid-area:1/5}
- .pair .row>:nth-child(3){grid-area:2/2}
- .pair .row>:nth-child(4){grid-area:2/3}
- .pair .row>:nth-child(5){grid-area:2/4}
- .pair .row input[type=number]{width:100%!important}
- .pair .row .pend{padding:0 4px}
+#tools{display:contents}
+#menuBtn,.ml{display:none}
+@media(hover:none) and (min-width:701px){.x{opacity:.55}}
+/* ---------- version movil ---------- */
+@media(max-width:700px){
+ html,body{max-width:100%;overflow-x:hidden}
+ body{font-size:16px;padding-bottom:env(safe-area-inset-bottom)}
+ input,button{font-size:16px}
+ header{position:sticky;top:0;z-index:20;background:var(--bg);padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));gap:6px;flex-wrap:nowrap}
+ header h1,header .sp{display:none}
+ .month{flex:1;min-width:0;gap:4px}
+ .c-cash a{color:var(--acc)}
+ .month b{flex:1;min-width:0;font-size:17px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .month button,#menuBtn{min-width:44px;min-height:44px;padding:0 10px;font-size:20px;border-radius:12px}
+ #today{font-size:15px}
+ #menuBtn{display:block}
+ #stwrap{position:absolute;left:0;right:0;top:100%;text-align:center;font-size:12px;line-height:18px;background:var(--bg);padding-bottom:2px}
+ #stwrap span{font-size:12px!important}
+ #tools{display:none;position:absolute;right:10px;top:calc(100% + 4px);flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 8px 30px #000a;min-width:220px}
+ header.open #tools{display:flex}
+ #tools button{min-height:48px;text-align:left;font-size:16px}
+ main{padding:26px max(10px,env(safe-area-inset-right)) 24px max(10px,env(safe-area-inset-left))}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+ .cards .card{padding:10px 12px;min-width:0}
+ .cards .card small{font-size:13px}
+ .card .v{font-size:19px;overflow-wrap:anywhere}
+ .c-cash{order:-1;grid-column:1/-1}
+ .c-cash #cashProj{font-size:32px!important}
+ .c-cash input{font-size:24px!important;min-height:48px}
+ .c-cash #tCashS{font-size:15px}
+ .c-paid{grid-column:1/-1}
+ .c-paid #payAll{min-height:48px}
+ .grid,.pair{grid-template-columns:minmax(0,1fr);gap:12px}
+ .grid{margin-top:0}
+ .sec{padding:12px 10px;min-width:0}
+ .sec h2{font-size:16px;padding:0 4px}
+ .row{min-width:0}
+ .grid .row{background:var(--card2);border-radius:12px;padding:4px 4px 4px 2px;margin:6px 0;min-height:52px;gap:4px}
+ .grid .row input[type=text]{flex:1 1 0;width:0;min-width:0;font-size:16px;padding:8px 4px;text-overflow:ellipsis}
+ .grid .row input[type=number]{flex:none;width:92px;font-size:16px;font-weight:600;padding:8px 4px}
+ input[type=checkbox]{width:26px;height:26px;flex:none;margin:0 4px}
+ .x{opacity:.6;flex:none;width:36px;height:44px;padding:0;font-size:18px}
+ .grip{width:26px;flex:none;font-size:20px;opacity:.7;line-height:44px}
+ .add{min-height:48px;font-size:16px;border-radius:12px}
+ .pair .dh{display:none}
+ .sumrow .stat{min-width:0}
+ #oList .row,#dList .row{display:grid;grid-template-columns:26px repeat(3,minmax(0,1fr)) 36px;
+   grid-template-areas:"g n n n x" ". l1 l2 l3 ." ". t p e .";gap:0 6px;background:var(--card2);border-radius:12px;padding:6px 4px;margin:8px 0;align-items:center}
+ .pair .row .grip{grid-area:g}.pair .row .dn{grid-area:n;width:100%;font-size:17px;font-weight:600;padding:8px 4px}
+ .pair .row .x{grid-area:x}
+ .pair .row .dt{grid-area:t}.pair .row .dp{grid-area:p}.pair .row .pend{grid-area:e}
+ .pair .row .dt,.pair .row .dp{width:100%;min-width:0;min-height:44px;font-size:16px;text-align:left;padding:6px 6px;border-color:var(--line);background:var(--card)}
+ .pair .row .pend{width:auto;text-align:left;padding:6px 4px;font-weight:600;font-size:16px}
+ .ml{display:block;font-size:12px;color:var(--mut);padding:2px 4px 0}
+ .ml1{grid-area:l1}.ml2{grid-area:l2}.ml3{grid-area:l3}
+ #hist{table-layout:fixed;font-size:15px}
+ #hist th,#hist td{padding:8px 4px;overflow-wrap:anywhere}
+ #hist th:first-child,#hist td:first-child{width:42%}
+ #hist td:first-child{text-transform:capitalize}
+ .chart{flex-direction:column;align-items:center;text-align:left}
+ .legend{font-size:15px}
+ dialog{width:calc(100% - 24px);max-width:440px}
+ .db button{flex:1 1 100%;min-height:48px}
 }
 #login{position:fixed;inset:0;background:var(--bg);display:none;place-items:center;z-index:50;padding:20px}
 #login.show{display:grid}
@@ -105,19 +142,20 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
   <h1>💶 Gastos</h1>
   <div class="month"><button id="prev">‹</button><b id="mlabel"></b><button id="next">›</button><button id="today">Hoy</button></div>
   <div class="sp"></div><span id="stwrap"></span>
-  <button id="copyPrev" title="Reemplaza este mes con los datos del mes anterior">Copiar mes anterior</button>
+  <button id="menuBtn" aria-label="Más opciones">⋯</button>
+  <div id="tools"><button id="copyPrev" title="Reemplaza este mes con los datos del mes anterior">Copiar mes anterior</button>
   <button id="exp">Exportar</button>
-  <button id="imp">Importar</button>
+  <button id="imp">Importar</button></div>
   <input type="file" id="file" accept=".json" hidden>
 </header>
 <main>
   <div class="cards">
-    <div class="card"><small>Ingresos</small><div class="v pos" id="tIng"></div></div>
-    <div class="card"><small>Gastos</small><div class="v" id="tGas"></div></div>
-    <div class="card"><small>Te sobra</small><div class="v" id="tBal"></div></div>
-    <div class="card"><small>Ahorros acumulados</small><div class="v" id="tAh"></div><small id="tAhS" style="margin:4px 0 0"></small></div>
-    <div class="card"><small>Gastos pagados</small><div class="v" id="tPaid"></div><div class="bar"><div id="pbar"></div></div><button id="payAll" style="margin-top:8px;width:100%"></button></div>
-    <div class="card"><small>Dinero en cuenta</small><div class="v" id="cashProj" style="display:none"></div><small id="bancoL" style="display:block;margin:2px 0 8px;color:var(--mut,#888)"></small><input type="number" step="0.01" id="cash" placeholder="Pon tu saldo" style="width:100%;font-size:22px;font-weight:600;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:4px 8px"><small style="margin:8px 0 4px">Efectivo</small><input type="number" step="0.01" id="cash2" placeholder="Efectivo" style="width:100%;font-size:22px;font-weight:600;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:4px 8px"><small id="tCashS" style="margin:8px 0 0"></small></div>
+    <div class="card c-ing"><small>Ingresos</small><div class="v pos" id="tIng"></div></div>
+    <div class="card c-gas"><small>Gastos</small><div class="v" id="tGas"></div></div>
+    <div class="card c-bal"><small>Te sobra</small><div class="v" id="tBal"></div></div>
+    <div class="card c-ah"><small>Ahorros acumulados</small><div class="v" id="tAh"></div><small id="tAhS" style="margin:4px 0 0"></small></div>
+    <div class="card c-paid"><small>Gastos pagados</small><div class="v" id="tPaid"></div><div class="bar"><div id="pbar"></div></div><button id="payAll" style="margin-top:8px;width:100%"></button></div>
+    <div class="card c-cash"><small>Dinero en cuenta</small><div class="v" id="cashProj" style="display:none"></div><small id="bancoL" style="display:block;margin:2px 0 8px;color:var(--mut,#888)"></small><input type="number" step="0.01" inputmode="decimal" id="cash" placeholder="Pon tu saldo" style="width:100%;font-size:22px;font-weight:600;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:4px 8px"><small style="margin:8px 0 4px">Efectivo</small><input type="number" step="0.01" inputmode="decimal" id="cash2" placeholder="Efectivo" style="width:100%;font-size:22px;font-weight:600;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:4px 8px"><small id="tCashS" style="margin:8px 0 0"></small></div>
   </div>
   <div class="grid" id="grid"></div>
   <div class="pair">
@@ -292,7 +330,7 @@ const sum=g=>items().filter(x=>x.g===g).reduce((s,x)=>s+(+x.a||0),0);
 function render(){
   ensure(cur);
   const[y,mo]=cur.split('-').map(Number);
-  document.getElementById('mlabel').textContent=new Date(y,mo-1,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  document.getElementById('mlabel').textContent=matchMedia('(max-width:700px)').matches?new Date(y,mo-1,1).toLocaleDateString('es-ES',{month:'long'})+' '+y:new Date(y,mo-1,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'});
   const grid=document.getElementById('grid');grid.innerHTML='';
   GROUPS.forEach(G=>{
     const s=document.createElement('div');s.className='card sec';
@@ -355,7 +393,7 @@ function sortable(list,onDone){
 function rowEl(it,G){
   const r=document.createElement('div');r.className='row'+(it.p?' paid':'');
   const chk=G.k!=='ingreso'?`<input type="checkbox" title="Pagado" ${it.p?'checked':''}>`:'';
-  r.innerHTML=`<span class="grip" title="Arrastrar">⠿</span>${chk}<input type="text" placeholder="Concepto"><input type="number" step="0.01"><button class="x" title="Borrar">✕</button>`;
+  r.innerHTML=`<span class="grip" title="Arrastrar">⠿</span>${chk}<input type="text" placeholder="Concepto"><input type="number" step="0.01" inputmode="decimal"><button class="x" title="Borrar">✕</button>`;
   const[t,a]=r.querySelectorAll('input[type=text],input[type=number]');
   t.value=it.n;a.value=it.a;
   let lastA=it.a;
@@ -476,8 +514,8 @@ function renderDebtSet(S){
   const list=document.getElementById(S.list);list.innerHTML='';
   db[S.key].forEach(it=>{
     const r=document.createElement('div');r.className='row';
-    r.innerHTML='<span class="grip" title="Arrastrar">⠿</span><input type="text" placeholder="Persona / concepto"><input type="number" step="0.01"><input type="number" step="0.01"><span class="pend"></span><button class="x" title="Borrar">✕</button>';
-    const[n,t,p]=r.querySelectorAll('input'),pe=r.querySelector('.pend');
+    r.innerHTML='<span class="grip" title="Arrastrar">⠿</span><input type="text" class="dn" placeholder="Persona / concepto"><input type="number" class="dt" step="0.01" inputmode="decimal"><input type="number" class="dp" step="0.01" inputmode="decimal"><span class="pend"></span><button class="x" title="Borrar">✕</button><span class="ml ml1">Total</span><span class="ml ml2">'+(S.key==='owed'?'Cobrado':'Pagado')+'</span><span class="ml ml3">'+S.lbl+'</span>';
+    const n=r.querySelector('.dn'),t=r.querySelector('.dt'),p=r.querySelector('.dp'),pe=r.querySelector('.pend');
     n.value=it.n;t.value=it.t;p.value=it.p||0;
     const upd=()=>{const v=(+it.t||0)-(+it.p||0);pe.textContent=eur.format(Math.max(0,v));r.classList.toggle('done',v<=0&&(+it.t||0)>0);debtTotals(S)};
     n.oninput=()=>{it.n=n.value;save()};
@@ -531,6 +569,10 @@ document.getElementById('file').onchange=e=>{
   });e.target.value='';
 };
 document.getElementById('stwrap').appendChild(stat);
+(()=>{const h=document.querySelector('header'),mb=document.getElementById('menuBtn');
+  mb.onclick=e=>{e.stopPropagation();h.classList.toggle('open')};
+  document.getElementById('tools').addEventListener('click',()=>h.classList.remove('open'));
+  document.addEventListener('click',e=>{if(!h.contains(e.target))h.classList.remove('open')});})();
 function migrate(){
   let mig=false;
   db.debts=db.debts||[];db.owed=db.owed||[];
