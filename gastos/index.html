@@ -23,7 +23,7 @@ button{background:var(--card2);color:var(--tx);border:1px solid var(--line);bord
 button:hover{border-color:var(--acc)}
 .sp{flex:1}
 main{padding:20px 24px;max-width:1200px;margin:auto}
-.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:18px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .card small{color:var(--mut);display:block;margin-bottom:4px}
 .card .v{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -64,6 +64,13 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px}
 @media(max-width:800px){.pair{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:1fr 1fr}.grid{grid-template-columns:minmax(0,1fr)}}
 .grip{touch-action:none}
+.sec>h2.fh{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.sec>h2.fh::after{content:"▾";color:var(--mut);font-size:18px;line-height:1;margin-left:8px;transition:transform .2s}
+.sec>h2.fh:not(:has(span))::after{margin-left:auto}
+.sec.fold>h2.fh::after{transform:rotate(-90deg)}
+.sec.fold>h2.fh{margin-bottom:0}
+.sec.fold>:not(h2){display:none!important}
+.c-owed .v{color:var(--acc)}
 #tools{display:contents}
 #menuBtn,.ml{display:none}
 @media(hover:none) and (min-width:701px){.x{opacity:.55}}
@@ -94,6 +101,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
  .c-cash #cashProj{font-size:32px!important}
  .c-cash input{font-size:24px!important;min-height:48px}
  .c-cash #tCashS{font-size:15px}
+ .c-owed{order:-1;grid-column:1/-1}
  .c-paid{grid-column:1/-1}
  .c-paid #payAll{min-height:48px}
  .grid,.pair{grid-template-columns:minmax(0,1fr);gap:12px}
@@ -156,6 +164,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
     <div class="card c-ah"><small>Ahorros acumulados</small><div class="v" id="tAh"></div><small id="tAhS" style="margin:4px 0 0"></small></div>
     <div class="card c-paid"><small>Gastos pagados</small><div class="v" id="tPaid"></div><div class="bar"><div id="pbar"></div></div><button id="payAll" style="margin-top:8px;width:100%"></button></div>
     <div class="card c-cash"><small>Dinero en cuenta</small><div class="v" id="cashProj" style="display:none"></div><small id="bancoL" style="display:block;margin:2px 0 8px;color:var(--mut,#888)"></small><input type="number" step="0.01" inputmode="decimal" id="cash" placeholder="Pon tu saldo" style="width:100%;font-size:22px;font-weight:600;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:4px 8px"><small style="margin:8px 0 4px">Efectivo</small><input type="number" step="0.01" inputmode="decimal" id="cash2" placeholder="Efectivo" style="width:100%;font-size:22px;font-weight:600;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:4px 8px"><small id="tCashS" style="margin:8px 0 0"></small></div>
+    <div class="card c-owed"><small>Con lo que me deben</small><div class="v" id="tOwed">—</div></div>
   </div>
   <div class="grid" id="grid"></div>
   <div class="pair">
@@ -168,7 +177,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
     <div class="row dh"><span class="grip" style="padding:0"></span><span style="flex:1">A quién / concepto</span><span style="width:96px;text-align:right">Total</span><span style="width:96px;text-align:right">Pagado</span><span style="width:96px;text-align:right">Pendiente</span><span style="width:30px"></span></div>
     <div id="dList"></div><button class="add" id="dAdd">+ Añadir deuda</button></div>
   </div>
-  <div class="card" style="margin-top:16px"><h2 style="margin:0 0 8px;font-size:15px">Ahorros mes a mes</h2><table id="hist"></table></div>
+  <div class="card sec" style="margin-top:16px"><h2>Ahorros mes a mes</h2><table id="hist"></table></div>
   <div class="card chart" style="margin-top:16px">
     <svg id="donut" width="170" height="170" viewBox="-1 -1 2 2" style="transform:rotate(-90deg)"></svg>
     <div class="legend" id="legend"></div>
@@ -350,9 +359,22 @@ function render(){
       const r=rowEl(it,G);list.appendChild(r);r.querySelector('input[type=text]').focus();totals();
     };
   });
-  totals();renderDebts();
+  totals();renderDebts();initFold();
 }
 
+function initFold(){
+  document.querySelectorAll('.sec>h2').forEach(h=>{
+    const c=h.parentNode,id='gastos.fold.'+(h.firstChild&&h.textContent.replace(/[^\wáéíóúñ ]/gi,'').trim().slice(0,30).toLowerCase());
+    let f=false;try{f=localStorage.getItem(id)==='1'}catch(e){}
+    c.classList.toggle('fold',f);
+    if(h.classList.contains('fh'))return;
+    h.classList.add('fh');
+    h.addEventListener('click',()=>{
+      const v=c.classList.toggle('fold');
+      try{localStorage.setItem(id,v?'1':'0')}catch(e){}
+    });
+  });
+}
 function sortable(list,onDone){
   let dragEl=null;
   list.querySelectorAll('.row').forEach(r=>{
@@ -465,6 +487,9 @@ function totals(){
     $('tCashS').textContent='Previsto a fin de mes';
   }
   if(typeof DEBT_SETS!=='undefined')debtTotals(DEBT_SETS[1]);
+  const owedP=(db.owed||[]).reduce((s,x)=>s+Math.max(0,(+x.t||0)-(+x.p||0)),0);
+  $('tOwed').textContent=endView==null?'—':eur.format(endView+owedP);
+  $('tOwed').className='v '+(endView!=null&&endView+owedP<0?'neg':'');
   // ahorros
   const bm=k=>{const it=db.months[k].filter(x=>!x.del);const i=it.filter(x=>x.g==='ingreso').reduce((s,x)=>s+(+x.a||0),0);return i-it.filter(x=>x.g!=='ingreso').reduce((s,x)=>s+(+x.a||0),0)};
   let acc=0,rows='';
