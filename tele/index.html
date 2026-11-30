@@ -1,9 +1,0 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
-<title>Tele</title><style>html,body{background:#0b0e14;color:#8fa0c0;font:48px Arial;margin:0;height:100%}p{padding:80px}</style></head>
-<body><p id="m">Cargando...</p><script>
-var x=new XMLHttpRequest();x.open('GET','enlace.json?t='+(+new Date()));
-x.onload=function(){try{var d=JSON.parse(x.responseText);
-if(/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(d.url)){location.replace(d.url+'/tv.html#k='+d.k)}else throw 0}
-catch(e){document.getElementById('m').textContent='No disponible'}};
-x.onerror=function(){document.getElementById('m').textContent='No disponible'};x.send();
-</script></body></html>
