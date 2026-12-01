@@ -234,12 +234,6 @@ body.tab-mov #viewMov{display:block}
 @media(min-width:1400px){
  .card .v{font-size:clamp(26px,1.8vw,32px)}
 }
-@media(min-width:1100px){
- #blkG{display:grid;grid-template-columns:minmax(340px,38%) minmax(0,1fr);gap:0 clamp(24px,3vw,48px);align-items:start}
- #blkG .mv-tot{grid-column:1;grid-row:1}
- #blkG #movSum{grid-column:1;grid-row:2}
- #blkG #movFil{grid-column:2;grid-row:1;margin-top:0}
- #blkG #movList{grid-column:2;grid-row:2/span 3}
 }
 </style>
 </head>
@@ -850,7 +844,7 @@ function movRender(){
   sb.hidden=!nSin&&!MV.onlySin;sb.textContent=MV.onlySin?'Ver todos':'Sin clasificar: '+nSin;
   const vis=(MV.vista==='g'?LG:MV.vista==='i'?LI:L),nBz=vis.filter(x=>x.sinNom).length,bb=$('movBzBtn');
   if(!nBz&&MV.onlyBz&&!MV.onlySin)MV.onlyBz=false;
-  bb.hidden=!nBz&&!MV.onlyBz;bb.textContent=MV.onlyBz?'Ver todos':'Bizum sin nombre: '+nBz;
+  bb.hidden=true;bb.textContent=MV.onlyBz?'Ver todos':'Bizum sin nombre: '+nBz;
   $('movMsg').textContent=MV.msg;
   const vw=MV.vista;
   $('blkG').hidden=vw==='i';$('blkI').hidden=vw==='g';
