@@ -214,6 +214,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 .mv-c .mv-n em{margin:0;flex:none}
 .mv-c .mv-d{font-size:11px;color:var(--mut);white-space:nowrap}
 .mv-c .mv-o,.mv-c .mv-det{grid-column:1/-1}
+.mv-cn{grid-column:2/-1;font-size:12px;color:var(--mut);overflow-wrap:anywhere;word-break:break-word;line-height:1.25}.mv-c .mv-cn{grid-column:1/-1}
 .mv-c.open{border-color:var(--acc)}
 @media(max-width:380px){.mv-c .mv-n,.mv-c .mv-a{font-size:15px}.mv-row.mv-c{gap:2px 8px;padding:6px 8px}}
 @media(min-width:701px){.mv-modo button{flex:0 0 auto;padding:0 16px}#movSec .mv-tot b{font-size:22px}.mv-row{padding:6px 10px}.mv-day{margin:10px 2px 3px}.mv-s{margin:2px 0}}
@@ -814,13 +815,14 @@ function movAll(){
     else if(cat===m.cat)nombre=m.nombre;
     else if(cat==='sin')nombre=tituloMv(m.clave)||m.nombre;
     else nombre=(m.clave&&!SIN_APRENDER.includes(cat))?cn(cat).n+' · '+tituloMv(m.clave):cn(cat).n;
-    out.push({id:m.id,fecha:m.fecha,importe:m.importe,cat,cat0:m.cat,nombre,clave:m.clave,texto:m.texto_original,showOrig:cat==='sin'||(m.orig&&cat===m.cat),man:false,ret:!!m.ret});
+    out.push({id:m.id,fecha:m.fecha,importe:m.importe,cat,cat0:m.cat,nombre,clave:m.clave,texto:m.texto_original,showOrig:cat==='sin'||(m.orig&&cat===m.cat),conc:m.concepto||'',man:false,ret:!!m.ret});
   });
   (db.movs||[]).forEach(m=>out.push({id:m.id,fecha:m.fecha,importe:m.importe,cat:m.cat,cat0:m.cat,nombre:cn(m.cat).n+(m.nota?' · '+m.nota:''),nota:m.nota||'',clave:'',texto:m.nota||'',showOrig:false,man:true}));
   return MV.corte?out.filter(x=>x.fecha>=MV.corte):out;
 }
 function catOpts(sel,first){
-  const ks=Object.keys(MV.cats).filter(k=>k!=='sin');
+  const col=new Intl.Collator('es',{sensitivity:'base'});
+  const ks=Object.keys(MV.cats).filter(k=>k!=='sin').sort((a,b)=>(a==='otros')-(b==='otros')||col.compare(cn(a).n,cn(b).n));
   return (first?'<option value="">'+first+'</option>':'')+ks.map(k=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(cn(k).e)} ${esc(cn(k).n)}</option>`).join('');
 }
 function movRender(){
@@ -873,6 +875,7 @@ function movRender(){
       if(x.fecha!==day){day=x.fecha;const[yy,mm,dd]=x.fecha.split('-').map(Number);h+='<div class="mv-day">'+esc(new Date(yy,mm-1,dd).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}))+'</div>'}
       const sin=x.cat==='sin',open=MV.open===x.id;
       h+=`<div class="mv-row${sin?' sin':''}" data-id="${esc(x.id)}"><span class="mv-e">${esc(cn(x.cat).e)}</span><span class="mv-n">${esc(x.nombre)}${sin?'<em>Sin clasificar</em>':''}${x.ret?'<em class="ret">Retenido</em>':''}</span><span class="mv-a ${x.importe>0?'pos':''}">${impTxt(x)}</span>`;
+      if(x.conc)h+=`<span class="mv-cn">${esc(x.conc)}</span>`;
       if((x.showOrig||open)&&x.texto&&!x.man)h+=`<span class="mv-o">${esc(x.texto)}</span>`;
       if(sin&&!open)h+=`<select class="mv-q" data-act="cat" data-id="${esc(x.id)}">${catOpts('','Clasificar…')}</select>`;
       if(open)h+=detHtml(x);
@@ -893,7 +896,7 @@ function movRender(){
       g.a.sort((a,b)=>a.fecha<b.fecha?1:a.fecha>b.fecha?-1:(a.importe-b.importe));
       const rowsH=g.a.map(x=>{
         const open=MV.open===x.id;
-        return `<div class="mv-row mv-c${x.cat==='sin'?' sin':''}${open?' open':''}" data-id="${esc(x.id)}"><span class="mv-n"><span class="nm">${esc(x.man?(x.nota||cn(x.cat).n):x.nombre)}</span>${x.ret?'<em class="ret">Retenido</em>':''}</span><span class="mv-d">${esc(fechaCorta(x.fecha))}</span><span class="mv-a ${x.importe>0?'pos':''}">${impTxt(x)}</span>${open?((x.texto&&!x.man?`<span class="mv-o">${esc(x.texto)}</span>`:'')+detHtml(x)):''}</div>`}).join('');
+        return `<div class="mv-row mv-c${x.cat==='sin'?' sin':''}${open?' open':''}" data-id="${esc(x.id)}"><span class="mv-n"><span class="nm">${esc(x.man?(x.nota||cn(x.cat).n):x.nombre)}</span>${x.ret?'<em class="ret">Retenido</em>':''}</span><span class="mv-d">${esc(fechaCorta(x.fecha))}</span><span class="mv-a ${x.importe>0?'pos':''}">${impTxt(x)}</span>${x.conc?`<span class="mv-cn">${esc(x.conc)}</span>`:''}${open?((x.texto&&!x.man?`<span class="mv-o">${esc(x.texto)}</span>`:'')+detHtml(x)):''}</div>`}).join('');
       return `<section class="mv-g${fold?' fold':''}${g.k==='sin'?' sin':''}${tr?' tr':''}" data-k="${esc(g.k)}"><div class="mv-gh"><button class="mv-gc" data-g="fold" aria-expanded="${!fold}" aria-label="${fold?'Desplegar':'Plegar'} ${esc(c.n)}">▾</button><button class="mv-gi" data-g="filter" aria-pressed="${MV.fcat===g.k}" aria-label="Ver solo ${esc(c.n)}">${esc(c.e)}</button><span class="mv-gn">${esc(c.n)}<small>${g.a.length}</small></span><b>${eur.format(g.t)}</b>${tr?'':`<i style="width:${Math.max(3,g.t/mxg*100).toFixed(1)}%;background:${esc(c.c)}"></i>`}</div><div class="mv-gb">${rowsH}</div></section>`}).join('');
   };
   document.querySelectorAll('#movModo button').forEach(b=>b.classList.toggle('on',b.dataset.m===MV.modo));
