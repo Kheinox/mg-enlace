@@ -772,7 +772,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   function pinta(s){
     ult=s; window.bankTotal=(s.conectado&&s.total!=null)?s.total:null; if(typeof totals==='function'&&typeof db!=='undefined'&&db.months&&db.months[cur])totals();
     var a=document.createElement('a'); a.href='#'; a.textContent='Actualizar'; a.style.marginLeft='8px';
-    a.onclick=function(e){e.preventDefault(); a.textContent='...'; api('/api/banco/actualizar',{method:'POST'}).then(function(r){return r.json()}).then(pinta).catch(function(){a.textContent='Actualizar'})};
+    a.onclick=function(e){e.preventDefault(); a.textContent='...'; api('/api/banco/actualizar',{method:'POST'}).then(function(r){return r.json()}).then(function(r){pinta(r);if(window.movsCarga)movsCarga()}).catch(function(){a.textContent='Actualizar'})};
     L.textContent='';
     if(!s.conectado){L.appendChild(enlace('Conectar banco')); return;}
     var av=s.avisos&&s.avisos.caducidad;
