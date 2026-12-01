@@ -101,7 +101,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
  .c-cash #cashProj{font-size:32px!important}
  .c-cash input{font-size:24px!important;min-height:48px}
  .c-cash #tCashS{font-size:15px}
- .c-owed{order:-1;grid-column:1/-1}
+ .c-owed{grid-column:1/-1}
  .c-paid{grid-column:1/-1}
  .c-paid #payAll{min-height:48px}
  .grid,.pair{grid-template-columns:minmax(0,1fr);gap:12px}
@@ -162,9 +162,9 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
     <div class="card c-gas"><small>Gastos</small><div class="v" id="tGas"></div></div>
     <div class="card c-bal"><small>Te sobra</small><div class="v" id="tBal"></div></div>
     <div class="card c-ah"><small>Ahorros acumulados</small><div class="v" id="tAh"></div><small id="tAhS" style="margin:4px 0 0"></small></div>
-    <div class="card c-paid"><small>Gastos pagados</small><div class="v" id="tPaid"></div><div class="bar"><div id="pbar"></div></div><button id="payAll" style="margin-top:8px;width:100%"></button></div>
     <div class="card c-cash"><small>Dinero en cuenta</small><div class="v" id="cashProj" style="display:none"></div><small id="bancoL" style="display:block;margin:2px 0 8px;color:var(--mut,#888)"></small><input type="number" step="0.01" inputmode="decimal" id="cash" placeholder="Pon tu saldo" style="width:100%;font-size:22px;font-weight:600;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:4px 8px"><small style="margin:8px 0 4px">Efectivo</small><input type="number" step="0.01" inputmode="decimal" id="cash2" placeholder="Efectivo" style="width:100%;font-size:22px;font-weight:600;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:4px 8px"><small id="tCashS" style="margin:8px 0 0"></small><small id="tPrev" style="display:none;margin:2px 0 0;font-size:12px;color:var(--mut,#888);font-weight:400"></small></div>
     <div class="card c-owed"><small>Con lo que me deben</small><div class="v" id="tOwed">—</div></div>
+    <div class="card c-paid"><small>Gastos pagados</small><div class="v" id="tPaid"></div><div class="bar"><div id="pbar"></div></div><button id="payAll" style="margin-top:8px;width:100%"></button></div>
   </div>
   <div class="grid" id="grid"></div>
   <div class="pair">
