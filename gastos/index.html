@@ -225,6 +225,27 @@ body.tab-mov #viewMov{display:block}
 #login input{font-size:18px;padding:10px 12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);border-radius:8px}
 #login button{padding:10px;font-size:16px;background:var(--acc);border-color:var(--acc);color:#fff}
 #login p{margin:0;color:var(--deu);min-height:1.4em}
+/* ---------- ventana grande (solo PC >=1200 px) ---------- */
+@media(min-width:1201px){
+ :root{--gx:clamp(24px,3vw,56px)}
+ header{padding-left:var(--gx);padding-right:var(--gx)}
+ main,#tabs{max-width:1700px;padding-left:var(--gx);padding-right:var(--gx)}
+}
+@media(min-width:1400px){
+ .card .v{font-size:clamp(26px,1.8vw,32px)}
+ #resBody{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+ #resBody>.grid,#resBody>.pair{display:contents}
+ #resBody>.card{margin-top:0!important}
+ #resBody>.rb-h{grid-column:span 2}
+ #resBody>.rb-c{justify-content:center}
+}
+@media(min-width:1100px){
+ #blkG{display:grid;grid-template-columns:minmax(340px,38%) minmax(0,1fr);gap:0 clamp(24px,3vw,48px);align-items:start}
+ #blkG .mv-tot{grid-column:1;grid-row:1}
+ #blkG #movSum{grid-column:1;grid-row:2}
+ #blkG #movFil{grid-column:2;grid-row:1;margin-top:0}
+ #blkG #movList{grid-column:2;grid-row:2/span 3}
+}
 </style>
 </head>
 <body>
@@ -250,6 +271,7 @@ body.tab-mov #viewMov{display:block}
     <div class="card c-owed"><small>Con lo que me deben</small><div class="v" id="tOwed">—</div></div>
     <div class="card c-paid"><small>Gastos pagados</small><div class="v" id="tPaid"></div><div class="bar"><div id="pbar"></div></div><button id="payAll" style="margin-top:8px;width:100%"></button></div>
   </div>
+  <div id="resBody">
   <div class="grid" id="grid"></div>
   <div class="pair">
   <div class="card sec" ><h2><i style="background:var(--ing)"></i>Nos deben</h2>
@@ -261,10 +283,11 @@ body.tab-mov #viewMov{display:block}
     <div class="row dh"><span class="grip" style="padding:0"></span><span style="flex:1">A quién / concepto</span><span style="width:96px;text-align:right">Total</span><span style="width:96px;text-align:right">Pagado</span><span style="width:96px;text-align:right">Pendiente</span><span style="width:30px"></span></div>
     <div id="dList"></div><button class="add" id="dAdd">+ Añadir deuda</button></div>
   </div>
-  <div class="card sec" style="margin-top:16px"><h2>Ahorros mes a mes</h2><table id="hist"></table></div>
-  <div class="card chart" style="margin-top:16px">
+  <div class="card sec rb-h" style="margin-top:16px"><h2>Ahorros mes a mes</h2><table id="hist"></table></div>
+  <div class="card chart rb-c" style="margin-top:16px">
     <svg id="donut" width="170" height="170" viewBox="-1 -1 2 2" style="transform:rotate(-90deg)"></svg>
     <div class="legend" id="legend"></div>
+  </div>
   </div>
 </div>
 <div id="viewMov">
