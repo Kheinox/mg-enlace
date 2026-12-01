@@ -414,7 +414,7 @@ function sortable(list,onDone){
 }
 function rowEl(it,G){
   const r=document.createElement('div');r.className='row'+(it.p?' paid':'');
-  const chk=G.k!=='ingreso'?`<input type="checkbox" title="Pagado" ${it.p?'checked':''}>`:'';
+  const chk=`<input type="checkbox" title="${G.k==='ingreso'?'Cobrado':'Pagado'}" ${it.p?'checked':''}>`;
   r.innerHTML=`<span class="grip" title="Arrastrar">⠿</span>${chk}<input type="text" placeholder="Concepto"><input type="number" step="0.01" inputmode="decimal"><button class="x" title="Borrar">✕</button>`;
   const[t,a]=r.querySelectorAll('input[type=text],input[type=number]');
   t.value=it.n;a.value=it.a;
@@ -463,20 +463,20 @@ function totals(){
   $('pbar').style.width=(gas?Math.min(100,paid/gas*100):0)+'%';
   const allPaid=ex.length>0&&ex.every(x=>x.p);
   $('payAll').textContent=allPaid?'Desmarcar todos':'Marcar todos como pagados';
-  const pend=gas-paid;
+  const pend=gas-paid,pendIng=items().filter(x=>x.g==='ingreso'&&!x.p).reduce((s,x)=>s+(+x.a||0),0);
   const real=ym(new Date()),fut=cur>real;
   const bk=window.bankTotal!=null,base=bk?window.bankTotal:db.cash;
   const money=(base==null&&db.cash2==null)?null:(base||0)+(db.cash2||0);
   if(document.activeElement!==$('cash2'))$('cash2').value=db.cash2??'';
   $('cash2').style.display=fut?'none':'';
-  balView=money;endView=money==null?null:money-pend;
+  balView=money;endView=money==null?null:money-pend+pendIng;
   if(document.activeElement!==$('cash'))$('cash').value=db.cash??'';
   $('cash').style.display=(fut||bk)?'none':'';$('cashProj').style.display=(fut||bk)?'':'none';
   if(money==null){$('tCashS').textContent='Sin saldo: escríbelo y se calcula todo';$('cashProj').textContent='—'}
-  else if(!fut){$('tCashS').textContent='Tras pagar lo pendiente: '+eur.format(money-pend);if(bk){$('cashProj').textContent=eur.format(window.bankTotal);$('cashProj').className='v'}}
+  else if(!fut){$('tCashS').textContent='Tras pagar lo pendiente: '+eur.format(money-pend+pendIng);if(bk){$('cashProj').textContent=eur.format(window.bankTotal);$('cashProj').className='v'}}
   else{
     const nt=a=>a.filter(x=>!x.del).reduce((s,x)=>s+(x.g==='ingreso'?1:-1)*(+x.a||0),0);
-    const cm=(db.months[real]||[]).filter(x=>!x.del&&x.g!=='ingreso'&&!x.p).reduce((s,x)=>s+(+x.a||0),0);
+    const cm=(db.months[real]||[]).filter(x=>!x.del&&!x.p).reduce((s,x)=>s+(x.g==='ingreso'?-1:1)*(+x.a||0),0);
     let bal=money-cm,last=db.months[real]||[];
     for(let m=shift(real,1);m<=cur;m=shift(m,1)){
       last=db.months[m]||carry(last);bal+=nt(last);
