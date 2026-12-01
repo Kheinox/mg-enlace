@@ -169,6 +169,25 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 .mv-det label{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
 .mv-det button{min-height:44px}
 .mv-empty{color:var(--mut);padding:8px 2px}
+/* ---------- pestanas ---------- */
+#tabs{display:flex;gap:8px;padding:10px 24px 0;max-width:1200px;margin:auto}
+#tabs button{flex:1 1 0;min-height:44px;font-size:16px;font-weight:600;border-radius:12px;color:var(--mut);margin:0}
+#tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#viewMov{display:none}
+body.tab-mov #viewRes,body.tab-mov header{display:none}
+body.tab-mov #viewMov{display:block}
+.mv-month{padding:4px 0 12px;justify-content:center}
+.mv-month b{min-width:150px}
+#mvLabel::first-letter{text-transform:uppercase}
+.mv-month button:disabled{opacity:.35;cursor:default}
+@media(max-width:700px){
+ #tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:none;margin:0;background:var(--bg);border-top:1px solid var(--line);padding:8px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+ #tabs button{min-height:52px;font-size:17px}
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+ body.tab-mov main{padding-top:10px}
+ .mv-month{position:sticky;top:0;z-index:20;background:var(--bg);padding:max(8px,env(safe-area-inset-top)) 0 8px;margin:0 0 6px}
+ .mv-month b{flex:1;min-width:0;font-size:17px;text-align:center;white-space:nowrap}
+}
 #login{position:fixed;inset:0;background:var(--bg);display:none;place-items:center;z-index:50;padding:20px}
 #login.show{display:grid}
 #login form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
@@ -189,7 +208,9 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
   <button id="imp">Importar</button></div>
   <input type="file" id="file" accept=".json" hidden>
 </header>
+<nav id="tabs"><button id="tabRes" data-tab="res">📊 Resumen</button><button id="tabMov" data-tab="mov">🧾 Movimientos</button></nav>
 <main>
+<div id="viewRes">
   <div class="cards">
     <div class="card c-ing"><small>Ingresos</small><div class="v pos" id="tIng"></div></div>
     <div class="card c-gas"><small>Gastos</small><div class="v" id="tGas"></div></div>
@@ -210,8 +231,16 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
     <div class="row dh"><span class="grip" style="padding:0"></span><span style="flex:1">A quién / concepto</span><span style="width:96px;text-align:right">Total</span><span style="width:96px;text-align:right">Pagado</span><span style="width:96px;text-align:right">Pendiente</span><span style="width:30px"></span></div>
     <div id="dList"></div><button class="add" id="dAdd">+ Añadir deuda</button></div>
   </div>
-  <div class="card sec" id="movSec" style="margin-top:16px"><h2>Movimientos</h2>
-    <div class="mv-tot"><span>Gastado este mes</span><b id="movTot"></b></div>
+  <div class="card sec" style="margin-top:16px"><h2>Ahorros mes a mes</h2><table id="hist"></table></div>
+  <div class="card chart" style="margin-top:16px">
+    <svg id="donut" width="170" height="170" viewBox="-1 -1 2 2" style="transform:rotate(-90deg)"></svg>
+    <div class="legend" id="legend"></div>
+  </div>
+</div>
+<div id="viewMov">
+<div class="month mv-month"><button id="mvPrev" aria-label="Mes anterior">‹</button><b id="mvLabel"></b><button id="mvNext" aria-label="Mes siguiente">›</button><button id="mvHoy">Hoy</button></div>
+  <div class="card" id="movSec">
+    <div class="mv-tot"><span>Gastado en el mes</span><b id="movTot"></b></div>
     <div id="movSum"></div>
     <div class="mv-bar"><button class="add" id="movAdd">+ Añadir gasto</button><button id="movSinBtn" hidden></button></div>
     <div class="mv-form" id="movForm" hidden>
@@ -224,11 +253,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
     <div id="movMsg"></div>
     <div id="movList"></div>
   </div>
-  <div class="card sec" style="margin-top:16px"><h2>Ahorros mes a mes</h2><table id="hist"></table></div>
-  <div class="card chart" style="margin-top:16px">
-    <svg id="donut" width="170" height="170" viewBox="-1 -1 2 2" style="transform:rotate(-90deg)"></svg>
-    <div class="legend" id="legend"></div>
-  </div>
+</div>
 </main>
 <div id="login"><form id="lform" autocomplete="on"><h3>💶 Gastos</h3><label for="lpw" style="color:var(--mut)">Contraseña</label><input id="lpw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="submit" id="lbtn">Entrar</button><p id="lmsg"></p></form></div>
 <dialog id="dlg"><h3 id="dT"></h3><p id="dQ"></p><div class="db"><button data-v="month">Solo este mes</button><button data-v="future" class="pri">Este mes y los siguientes</button><button data-v="cancel">Cancelar</button></div></dialog>
@@ -710,7 +735,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 </script>
 <script>
 // ---------- Movimientos: registro (no toca el saldo ni el previsto) ----------
-const MV={corte:'',cats:{},movs:[],open:null,onlySin:false,msg:'',sig:''};
+const MV={mes:ym(new Date()),corte:'',cats:{},movs:[],open:null,onlySin:false,msg:'',sig:''};
 try{const c=JSON.parse(localStorage.getItem('gastos.movs'));if(c&&c.movs){MV.cats=c.cats||{};MV.movs=c.movs;MV.corte=c.corte||''}}catch(e){}
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cn=k=>MV.cats[k]||{n:k||'Otros',e:'📦',c:'#a1a1aa'};
@@ -741,7 +766,12 @@ function movRender(){
   const $=id=>document.getElementById(id);
   const sig=Object.keys(MV.cats).join(',');
   if(sig!==MV.sig&&!$('movForm').contains(document.activeElement)){MV.sig=sig;const v=$('mfCat').value;$('mfCat').innerHTML=catOpts(v||'comida',null);if(v)$('mfCat').value=v}
-  const L=movAll().filter(x=>x.fecha.slice(0,7)===cur);
+  const ALL=movAll(),mesHoy=ym(new Date());
+  const ms=ALL.map(x=>x.fecha.slice(0,7)).sort(),mn=ms.length?ms[0]:MV.mes,mxm=ms.length&&ms[ms.length-1]>mesHoy?ms[ms.length-1]:mesHoy;
+  const[my,mm0]=MV.mes.split('-').map(Number);
+  $('mvLabel').textContent=new Date(my,mm0-1,1).toLocaleDateString('es-ES',{month:'long'})+' '+my;
+  $('mvPrev').disabled=MV.mes<=mn;$('mvNext').disabled=MV.mes>=mxm;$('mvHoy').disabled=MV.mes===mesHoy;
+  const L=ALL.filter(x=>x.fecha.slice(0,7)===MV.mes);
   const by={};L.forEach(x=>{if(x.cat==='ingreso'||x.cat==='transferencia')return;by[x.cat]=(by[x.cat]||0)-x.importe});
   const rows=Object.entries(by).filter(e=>e[1]>0.004).sort((a,b)=>b[1]-a[1]);
   const tot=rows.reduce((s,e)=>s+e[1],0),mx=rows.length?rows[0][1]:1;
@@ -810,7 +840,7 @@ function movSetCat(id,cat){
   });
   $('movAdd').onclick=()=>{
     const f=$('movForm');f.hidden=!f.hidden;
-    if(!f.hidden){$('mfFec').value=hoyStr();$('mfImp').value='';$('mfNota').value='';$('mfImp').focus()}
+    if(!f.hidden){$('mfFec').value=MV.mes===ym(new Date())?hoyStr():MV.mes+'-01';$('mfImp').value='';$('mfNota').value='';$('mfImp').focus()}
   };
   $('mfNo').onclick=()=>{$('movForm').hidden=true};
   $('mfOk').onclick=()=>{
@@ -819,9 +849,13 @@ function movSetCat(id,cat){
     const fecha=$('mfFec').value||hoyStr();
     db.movs=db.movs||[];
     db.movs.push({id:'m'+uid()+uid(),fecha,importe:-Math.round(v*100)/100,cat:$('mfCat').value||'otros',nota:$('mfNota').value.trim()});
-    MV.msg=fecha.slice(0,7)===cur?'':'Guardado en '+fecha.slice(0,7);
+    MV.msg=fecha.slice(0,7)===MV.mes?'':'Guardado en '+fecha.slice(0,7);
     $('movForm').hidden=true;save();movRender();
   };
+  const mvGo=m=>{MV.mes=m;MV.open=null;MV.msg='';MV.onlySin=false;$('movForm').hidden=true;movRender()};
+  $('mvPrev').onclick=()=>{if(!$('mvPrev').disabled)mvGo(shift(MV.mes,-1))};
+  $('mvNext').onclick=()=>{if(!$('mvNext').disabled)mvGo(shift(MV.mes,1))};
+  $('mvHoy').onclick=()=>mvGo(ym(new Date()));
   $('movSinBtn').onclick=()=>{MV.onlySin=!MV.onlySin;movRender()};
 })();
 async function movsCarga(){
@@ -837,6 +871,29 @@ async function movsCarga(){
 }
 (function(){const o=window.bancoCarga;window.bancoCarga=function(){if(o)o();movsCarga()}})();
 setTimeout(movsCarga,1500);
+</script>
+<script>
+(function(){
+  const K='gastos.tab';
+  function set(t,save){
+    document.body.classList.toggle('tab-mov',t==='mov');
+    document.getElementById('tabRes').classList.toggle('on',t!=='mov');
+    document.getElementById('tabMov').classList.toggle('on',t==='mov');
+    if(save){try{localStorage.setItem(K,t)}catch(e){}}
+    if(t==='mov'&&window.movRender)movRender();
+    window.scrollTo(0,0);
+  }
+  document.getElementById('tabs').addEventListener('click',e=>{
+    const b=e.target.closest('button[data-tab]');if(!b)return;
+    const t=b.dataset.tab;set(t,true);
+    try{history.replaceState(null,'',t==='mov'?'#movimientos':location.pathname+location.search)}catch(_){}
+  });
+  let t='res';
+  try{t=localStorage.getItem(K)==='mov'?'mov':'res'}catch(e){}
+  if(location.hash==='#movimientos')t='mov';
+  set(t,false);
+  addEventListener('hashchange',()=>{if(location.hash==='#movimientos')set('mov',true)});
+})();
 </script>
 </body>
 </html>
