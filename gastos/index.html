@@ -178,7 +178,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 .mv-form .btns{grid-column:1/-1;display:flex;gap:8px}.mv-form .btns button{flex:1;min-height:44px}
 .mv-form .pri,.mv-det .pri{background:var(--acc);border-color:var(--acc);color:#fff}
 #movMsg{color:var(--ing);font-size:13px;margin:2px 0 4px;overflow-wrap:anywhere}
-#movMsg:empty{display:none}
+#movMsg:empty{display:none;margin:0}
 .mv-day{color:var(--mut);font-size:12px;margin:14px 2px 4px;text-transform:capitalize}
 .mv-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 8px;align-items:center;background:var(--card2);border-radius:10px;padding:8px 10px;margin:4px 0;cursor:pointer;border:1px solid transparent}
 .mv-row.sin{border-color:var(--var)}
@@ -878,7 +878,7 @@ function movSetCat(id,cat){
   if(aprende){
     db.movreglas[m.clave]=cat;
     if(db.movcorr[id]){delete db.movcorr[id].c;if(!Object.keys(db.movcorr[id]).length)delete db.movcorr[id]}
-    MV.msg='Aprendido: '+tituloMv(m.clave)+' → '+cn(cat).n;
+    MV.msg='';
   }else{db.movcorr[id]={...(db.movcorr[id]||{}),c:cat};MV.msg=''}
   save();movRender();
 }
