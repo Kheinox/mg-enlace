@@ -777,7 +777,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
     if(!s.conectado){L.appendChild(enlace('Conectar banco')); return;}
     var av=s.avisos&&s.avisos.caducidad;
     L.appendChild(document.createTextNode(s.total==null?'Banco: sin datos':hace(s.ts)));
-    if(s.puede_actualizar) L.appendChild(a);
+    if(!s.puede_actualizar){a.style.opacity='.5';a.onclick=function(e){e.preventDefault();a.textContent='Límite del banco (4 al día), vuelve solo';setTimeout(function(){a.textContent='Actualizar'},4000)}}
+    L.appendChild(a);
     if(av) L.appendChild(enlace('⚠ Renovar'));
   }
   function carga(){if(loginShown)return; api('/api/banco').then(function(r){return r.json()}).then(pinta).catch(function(){})}
