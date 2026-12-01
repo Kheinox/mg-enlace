@@ -152,6 +152,16 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 .mv-s{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 8px;align-items:center;margin:7px 0}
 .mv-s .mv-sn{overflow-wrap:anywhere}.mv-s b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .mv-s i{grid-column:2/-1;height:6px;border-radius:4px;display:block;min-width:3px}
+.mv-seg{display:flex;gap:6px;margin:0 0 12px}
+.mv-seg button{flex:1 1 0;min-height:44px;margin:0;font-weight:600;color:var(--mut)}
+.mv-seg button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.mv-blk[hidden]{display:none}
+.mv-blk.i{margin-top:18px;border-top:1px solid var(--line);padding-top:8px}
+.mv-ih{display:flex;align-items:baseline;gap:8px;width:100%;min-height:44px;margin:0;background:transparent;border:0;color:var(--mut);font:inherit;font-size:15px;text-align:left;padding:6px 2px}
+.mv-ih b{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ing);white-space:nowrap}
+.mv-ch{transition:transform .15s}.mv-ih[aria-expanded=true] .mv-ch{transform:rotate(180deg)}
+.mv-blk.i .mv-row{padding:6px 10px}
+.mv-blk.i .mv-a{color:var(--ing)}
 .mv-bar{display:flex;gap:8px;margin:12px 0 8px;flex-wrap:wrap}
 .mv-bar button{flex:1 1 140px;min-height:44px;margin:0}
 .mv-bar #movAdd{margin:0;width:auto}
@@ -179,6 +189,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 .mv-det label{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
 .mv-det button{min-height:44px}
 .mv-empty{color:var(--mut);padding:8px 2px}
+@media(min-width:701px){#movSec .mv-tot b{font-size:22px}.mv-row{padding:6px 10px}.mv-day{margin:10px 2px 3px}.mv-s{margin:5px 0}}
 /* ---------- pestanas ---------- */
 #tabs{display:flex;gap:8px;padding:10px 24px 0;max-width:1200px;margin:auto}
 #tabs button{flex:1 1 0;min-height:44px;font-size:16px;font-weight:600;border-radius:12px;color:var(--mut);margin:0}
@@ -250,8 +261,7 @@ body.tab-mov #viewMov{display:block}
 <div id="viewMov">
 <div class="month mv-month"><button id="mvPrev" aria-label="Mes anterior">‹</button><b id="mvLabel"></b><button id="mvNext" aria-label="Mes siguiente">›</button><button id="mvHoy">Hoy</button></div>
   <div class="card" id="movSec">
-    <div class="mv-tot"><span>Gastado en el mes</span><b id="movTot"></b></div>
-    <div id="movSum"></div>
+    <div class="mv-seg" id="movSel"><button data-v="g">Gastos</button><button data-v="i">Ingresos</button><button data-v="t">Todo</button></div>
     <div class="mv-bar"><button class="add" id="movAdd">+ Añadir gasto</button><button id="movSinBtn" hidden></button></div>
     <div class="mv-form" id="movForm" hidden>
       <div><label for="mfImp">Importe</label><input id="mfImp" type="number" step="0.01" inputmode="decimal" placeholder="0,00"></div>
@@ -261,7 +271,17 @@ body.tab-mov #viewMov{display:block}
       <div class="btns"><button id="mfOk" class="pri">Guardar</button><button id="mfNo">Cancelar</button></div>
     </div>
     <div id="movMsg"></div>
-    <div id="movList"></div>
+    <div id="movBody">
+      <section id="blkG" class="mv-blk g">
+        <div class="mv-tot"><span>Gastos</span><b id="movTot"></b></div>
+        <div id="movSum"></div>
+        <div id="movList"></div>
+      </section>
+      <section id="blkI" class="mv-blk i">
+        <button class="mv-ih" id="movIngH" aria-expanded="false"><span>Ingresos</span><b id="movIngTot"></b><span class="mv-ch">▾</span></button>
+        <div id="movListIng"></div>
+      </section>
+    </div>
   </div>
 </div>
 </main>
@@ -745,7 +765,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 </script>
 <script>
 // ---------- Movimientos: registro (no toca el saldo ni el previsto) ----------
-const MV={mes:ym(new Date()),corte:'',cats:{},movs:[],open:null,onlySin:false,msg:'',sig:''};
+const MV={mes:ym(new Date()),corte:'',cats:{},movs:[],open:null,onlySin:false,msg:'',sig:'',vista:'g',ingOpen:false};
+try{const v=localStorage.getItem('gastos.movvista');if(v==='g'||v==='i'||v==='t')MV.vista=v}catch(e){}
 try{const c=JSON.parse(localStorage.getItem('gastos.movs'));if(c&&c.movs){MV.cats=c.cats||{};MV.movs=c.movs;MV.corte=c.corte||''}}catch(e){}
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cn=k=>MV.cats[k]||{n:k||'Otros',e:'📦',c:'#a1a1aa'};
@@ -782,33 +803,47 @@ function movRender(){
   $('mvLabel').textContent=new Date(my,mm0-1,1).toLocaleDateString('es-ES',{month:'long'})+' '+my;
   $('mvPrev').disabled=MV.mes<=mn;$('mvNext').disabled=MV.mes>=mxm;$('mvHoy').disabled=MV.mes===mesHoy;
   const L=ALL.filter(x=>x.fecha.slice(0,7)===MV.mes);
-  const by={};L.forEach(x=>{if(x.cat==='ingreso'||x.cat==='transferencia')return;by[x.cat]=(by[x.cat]||0)-x.importe});
+  const esT=x=>x.cat==='transferencia';
+  const LG=L.filter(x=>x.importe<0||(x.importe===0&&x.cat!=='ingreso')),LI=L.filter(x=>x.importe>0||(x.importe===0&&x.cat==='ingreso'));
+  const by={};LG.forEach(x=>{if(esT(x))return;by[x.cat]=(by[x.cat]||0)-x.importe});
   const rows=Object.entries(by).filter(e=>e[1]>0.004).sort((a,b)=>b[1]-a[1]);
   const tot=rows.reduce((s,e)=>s+e[1],0),mx=rows.length?rows[0][1]:1;
+  const totI=LI.reduce((s,x)=>esT(x)?s:s+x.importe,0);
   $('movTot').textContent=eur.format(tot);
+  $('movIngTot').textContent='+'+eur.format(totI);
   $('movSum').innerHTML=rows.map(([k,v])=>`<div class="mv-s"><span class="mv-e">${esc(cn(k).e)}</span><span class="mv-sn">${esc(cn(k).n)}</span><b>${eur.format(v)}</b><i style="width:${Math.max(3,v/mx*100).toFixed(1)}%;background:${esc(cn(k).c)}"></i></div>`).join('');
   const nSin=L.filter(x=>x.cat==='sin').length,sb=$('movSinBtn');
   sb.hidden=!nSin&&!MV.onlySin;sb.textContent=MV.onlySin?'Ver todos':'Sin clasificar: '+nSin;
   $('movMsg').textContent=MV.msg;
-  let V=L.slice().sort((a,b)=>a.fecha<b.fecha?1:a.fecha>b.fecha?-1:0);
-  if(MV.onlySin)V=V.filter(x=>x.cat==='sin');
-  const list=$('movList');
-  if(!V.length){list.innerHTML='<div class="mv-empty">'+(MV.onlySin?'Todo clasificado':'Sin movimientos este mes')+'</div>';return}
-  let h='',day='';
-  V.forEach(x=>{
-    if(x.fecha!==day){day=x.fecha;const[yy,mm,dd]=x.fecha.split('-').map(Number);h+='<div class="mv-day">'+esc(new Date(yy,mm-1,dd).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}))+'</div>'}
-    const sin=x.cat==='sin',open=MV.open===x.id;
-    h+=`<div class="mv-row${sin?' sin':''}" data-id="${esc(x.id)}"><span class="mv-e">${esc(cn(x.cat).e)}</span><span class="mv-n">${esc(x.nombre)}${sin?'<em>Sin clasificar</em>':''}${x.ret?'<em class="ret">Retenido</em>':''}</span><span class="mv-a ${x.importe>0?'pos':''}">${(x.importe>0?'+':'')+eur.format(x.importe)}</span>`;
-    if((x.showOrig||open)&&x.texto&&!x.man)h+=`<span class="mv-o">${esc(x.texto)}</span>`;
-    if(sin&&!open)h+=`<select class="mv-q" data-act="cat" data-id="${esc(x.id)}">${catOpts('','Clasificar…')}</select>`;
-    if(open){
-      if(x.man){const m=db.movs.find(y=>y.id===x.id)||{};
-        h+=`<div class="mv-det"><div><label>Importe</label><input data-act="imp" data-id="${esc(x.id)}" type="number" step="0.01" inputmode="decimal" value="${Math.abs(x.importe)}"></div><div><label>Fecha</label><input data-act="fec" data-id="${esc(x.id)}" type="date" value="${esc(x.fecha)}"></div><div class="w"><label>Categoría</label><select data-act="cat" data-id="${esc(x.id)}">${catOpts(x.cat,null)}</select></div><div class="w"><label>Nota</label><input data-act="nota" data-id="${esc(x.id)}" type="text" maxlength="60" value="${esc(m.nota||'')}"></div><button class="w" data-act="del" data-id="${esc(x.id)}">Borrar</button></div>`}
-      else h+=`<div class="mv-det"><div class="w"><label>Categoría</label><select data-act="cat" data-id="${esc(x.id)}">${catOpts(x.cat,null)}</select></div><button class="w" data-act="del" data-id="${esc(x.id)}">Quitar de la lista</button></div>`;
-    }
-    h+='</div>';
-  });
-  list.innerHTML=h;
+  const vw=MV.vista;
+  $('blkG').hidden=vw==='i';$('blkI').hidden=vw==='g';
+  document.querySelectorAll('#movSel button').forEach(b=>b.classList.toggle('on',b.dataset.v===vw));
+  const ingOpen=vw==='i'||MV.ingOpen;
+  $('movIngH').setAttribute('aria-expanded',ingOpen?'true':'false');
+  $('movIngH').disabled=vw==='i';
+  const lista=(arr,el,vacio)=>{
+    let V=arr.slice().sort((a,b)=>a.fecha<b.fecha?1:a.fecha>b.fecha?-1:0);
+    if(MV.onlySin)V=V.filter(x=>x.cat==='sin');
+    if(!V.length){el.innerHTML='<div class="mv-empty">'+(MV.onlySin?'Todo clasificado':vacio)+'</div>';return}
+    let h='',day='';
+    V.forEach(x=>{
+      if(x.fecha!==day){day=x.fecha;const[yy,mm,dd]=x.fecha.split('-').map(Number);h+='<div class="mv-day">'+esc(new Date(yy,mm-1,dd).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}))+'</div>'}
+      const sin=x.cat==='sin',open=MV.open===x.id;
+      h+=`<div class="mv-row${sin?' sin':''}" data-id="${esc(x.id)}"><span class="mv-e">${esc(cn(x.cat).e)}</span><span class="mv-n">${esc(x.nombre)}${sin?'<em>Sin clasificar</em>':''}${x.ret?'<em class="ret">Retenido</em>':''}</span><span class="mv-a ${x.importe>0?'pos':''}">${(x.importe>0?'+':'')+eur.format(x.importe)}</span>`;
+      if((x.showOrig||open)&&x.texto&&!x.man)h+=`<span class="mv-o">${esc(x.texto)}</span>`;
+      if(sin&&!open)h+=`<select class="mv-q" data-act="cat" data-id="${esc(x.id)}">${catOpts('','Clasificar…')}</select>`;
+      if(open){
+        if(x.man){const m=db.movs.find(y=>y.id===x.id)||{};
+          h+=`<div class="mv-det"><div><label>Importe</label><input data-act="imp" data-id="${esc(x.id)}" type="number" step="0.01" inputmode="decimal" value="${Math.abs(x.importe)}"></div><div><label>Fecha</label><input data-act="fec" data-id="${esc(x.id)}" type="date" value="${esc(x.fecha)}"></div><div class="w"><label>Categoría</label><select data-act="cat" data-id="${esc(x.id)}">${catOpts(x.cat,null)}</select></div><div class="w"><label>Nota</label><input data-act="nota" data-id="${esc(x.id)}" type="text" maxlength="60" value="${esc(m.nota||'')}"></div><button class="w" data-act="del" data-id="${esc(x.id)}">Borrar</button></div>`}
+        else h+=`<div class="mv-det"><div class="w"><label>Categoría</label><select data-act="cat" data-id="${esc(x.id)}">${catOpts(x.cat,null)}</select></div><button class="w" data-act="del" data-id="${esc(x.id)}">Quitar de la lista</button></div>`;
+      }
+      h+='</div>';
+    });
+    el.innerHTML=h;
+  };
+  lista(LG,$('movList'),'Sin gastos este mes');
+  lista(LI,$('movListIng'),'Sin ingresos este mes');
+  $('movListIng').hidden=!ingOpen;
 }
 function movSetCat(id,cat){
   if(!cat)return;
@@ -826,7 +861,7 @@ function movSetCat(id,cat){
 }
 (function(){
   const $=id=>document.getElementById(id);
-  const list=$('movList');
+  const list=$('movBody');
   list.addEventListener('click',e=>{
     const b=e.target.closest('button[data-act]');
     if(b&&b.dataset.act==='del'){
@@ -866,6 +901,8 @@ function movSetCat(id,cat){
   $('mvPrev').onclick=()=>{if(!$('mvPrev').disabled)mvGo(shift(MV.mes,-1))};
   $('mvNext').onclick=()=>{if(!$('mvNext').disabled)mvGo(shift(MV.mes,1))};
   $('mvHoy').onclick=()=>mvGo(ym(new Date()));
+  $('movSel').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;MV.vista=b.dataset.v;MV.open=null;try{localStorage.setItem('gastos.movvista',MV.vista)}catch(_){}movRender()};
+  $('movIngH').onclick=()=>{if(MV.vista==='i')return;MV.ingOpen=!MV.ingOpen;movRender()};
   $('movSinBtn').onclick=()=>{MV.onlySin=!MV.onlySin;movRender()};
 })();
 async function movsCarga(){
