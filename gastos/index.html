@@ -149,7 +149,11 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 /* ---------- movimientos ---------- */
 #movSec .mv-tot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px;color:var(--mut)}
 #movSec .mv-tot b{font-size:20px;color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
-.mv-s{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 8px;align-items:center;margin:7px 0}
+.mv-s{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 8px;align-items:center;margin:4px 0;padding:8px 8px 10px;min-height:44px;border-radius:10px;border:1px solid transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mv-s.on{background:var(--card2);border-color:var(--acc)}.mv-s.on .mv-sn{font-weight:700}
+#movFil{display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:4px 4px 4px 10px;border:1px solid var(--acc);border-radius:10px;background:var(--card2)}
+#movFil[hidden]{display:none}#movFil span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-weight:600}#movFil b{white-space:nowrap;font-variant-numeric:tabular-nums}
+#movFil button{flex:0 0 auto;min-height:44px;min-width:44px;margin:0;padding:0 14px}
 .mv-s .mv-sn{overflow-wrap:anywhere}.mv-s b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .mv-s i{grid-column:2/-1;height:6px;border-radius:4px;display:block;min-width:3px}
 .mv-seg{display:flex;gap:6px;margin:0 0 12px}
@@ -189,7 +193,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 .mv-det label{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
 .mv-det button{min-height:44px}
 .mv-empty{color:var(--mut);padding:8px 2px}
-@media(min-width:701px){#movSec .mv-tot b{font-size:22px}.mv-row{padding:6px 10px}.mv-day{margin:10px 2px 3px}.mv-s{margin:5px 0}}
+@media(min-width:701px){#movSec .mv-tot b{font-size:22px}.mv-row{padding:6px 10px}.mv-day{margin:10px 2px 3px}.mv-s{margin:2px 0}}
 /* ---------- pestanas ---------- */
 #tabs{display:flex;gap:8px;padding:10px 24px 0;max-width:1200px;margin:auto}
 #tabs button{flex:1 1 0;min-height:44px;font-size:16px;font-weight:600;border-radius:12px;color:var(--mut);margin:0}
@@ -275,6 +279,7 @@ body.tab-mov #viewMov{display:block}
       <section id="blkG" class="mv-blk g">
         <div class="mv-tot"><span>Gastos</span><b id="movTot"></b></div>
         <div id="movSum"></div>
+        <div id="movFil" hidden></div>
         <div id="movList"></div>
       </section>
       <section id="blkI" class="mv-blk i">
@@ -765,7 +770,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 </script>
 <script>
 // ---------- Movimientos: registro (no toca el saldo ni el previsto) ----------
-const MV={mes:ym(new Date()),corte:'',cats:{},movs:[],open:null,onlySin:false,msg:'',sig:'',vista:'g',ingOpen:false};
+const MV={mes:ym(new Date()),corte:'',cats:{},movs:[],open:null,onlySin:false,fcat:'',msg:'',sig:'',vista:'g',ingOpen:false};
 try{const v=localStorage.getItem('gastos.movvista');if(v==='g'||v==='i'||v==='t')MV.vista=v}catch(e){}
 try{const c=JSON.parse(localStorage.getItem('gastos.movs'));if(c&&c.movs){MV.cats=c.cats||{};MV.movs=c.movs;MV.corte=c.corte||''}}catch(e){}
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -811,7 +816,10 @@ function movRender(){
   const totI=LI.reduce((s,x)=>esT(x)?s:s+x.importe,0);
   $('movTot').textContent=eur.format(tot);
   $('movIngTot').textContent='+'+eur.format(totI);
-  $('movSum').innerHTML=rows.map(([k,v])=>`<div class="mv-s"><span class="mv-e">${esc(cn(k).e)}</span><span class="mv-sn">${esc(cn(k).n)}</span><b>${eur.format(v)}</b><i style="width:${Math.max(3,v/mx*100).toFixed(1)}%;background:${esc(cn(k).c)}"></i></div>`).join('');
+  if(MV.fcat&&!by[MV.fcat]){MV.fcat=''}
+  $('movSum').innerHTML=rows.map(([k,v])=>`<div class="mv-s${k===MV.fcat?' on':''}" role="button" tabindex="0" aria-pressed="${k===MV.fcat}" data-k="${esc(k)}"><span class="mv-e">${esc(cn(k).e)}</span><span class="mv-sn">${esc(cn(k).n)}</span><b>${eur.format(v)}</b><i style="width:${Math.max(3,v/mx*100).toFixed(1)}%;background:${esc(cn(k).c)}"></i></div>`).join('');
+  const fl=$('movFil');
+  if(MV.fcat){const c=cn(MV.fcat);fl.hidden=false;fl.innerHTML=`<span>${esc(c.e)} ${esc(c.n)}</span><b>${eur.format(by[MV.fcat])}</b><button data-fx="1">Todas</button>`}else{fl.hidden=true;fl.innerHTML=''}
   const nSin=L.filter(x=>x.cat==='sin').length,sb=$('movSinBtn');
   sb.hidden=!nSin&&!MV.onlySin;sb.textContent=MV.onlySin?'Ver todos':'Sin clasificar: '+nSin;
   $('movMsg').textContent=MV.msg;
@@ -841,7 +849,7 @@ function movRender(){
     });
     el.innerHTML=h;
   };
-  lista(LG,$('movList'),'Sin gastos este mes');
+  lista(MV.fcat?LG.filter(x=>x.cat===MV.fcat&&!esT(x)):LG,$('movList'),'Sin gastos este mes');
   lista(LI,$('movListIng'),'Sin ingresos este mes');
   $('movListIng').hidden=!ingOpen;
 }
@@ -903,6 +911,10 @@ function movSetCat(id,cat){
   $('mvHoy').onclick=()=>mvGo(ym(new Date()));
   $('movSel').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;MV.vista=b.dataset.v;MV.open=null;try{localStorage.setItem('gastos.movvista',MV.vista)}catch(_){}movRender()};
   $('movIngH').onclick=()=>{if(MV.vista==='i')return;MV.ingOpen=!MV.ingOpen;movRender()};
+  const setF=k=>{MV.fcat=MV.fcat===k?'':k;MV.open=null;movRender()};
+  $('movSum').addEventListener('click',e=>{const r=e.target.closest('.mv-s');if(r)setF(r.dataset.k)});
+  $('movSum').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const r=e.target.closest('.mv-s');if(r){e.preventDefault();setF(r.dataset.k)}});
+  $('movFil').addEventListener('click',e=>{if(e.target.closest('button')){MV.fcat='';movRender()}});
   $('movSinBtn').onclick=()=>{MV.onlySin=!MV.onlySin;movRender()};
 })();
 async function movsCarga(){
