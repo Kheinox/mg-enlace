@@ -136,6 +136,38 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
  dialog{width:calc(100% - 24px);max-width:440px}
  .db button{flex:1 1 100%;min-height:48px}
 }
+/* ---------- movimientos ---------- */
+#movSec .mv-tot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px;color:var(--mut)}
+#movSec .mv-tot b{font-size:20px;color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mv-s{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 8px;align-items:center;margin:7px 0}
+.mv-s .mv-sn{overflow-wrap:anywhere}.mv-s b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.mv-s i{grid-column:2/-1;height:6px;border-radius:4px;display:block;min-width:3px}
+.mv-bar{display:flex;gap:8px;margin:12px 0 8px;flex-wrap:wrap}
+.mv-bar button{flex:1 1 140px;min-height:44px;margin:0}
+.mv-bar #movAdd{margin:0;width:auto}
+.mv-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 10px}
+.mv-form[hidden]{display:none}
+.mv-form label{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
+.mv-form .w{grid-column:1/-1}
+.mv-form input,.mv-form select,.mv-det input,.mv-det select,.mv-q{width:100%;min-width:0;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:16px;min-height:44px}
+.mv-form .btns{grid-column:1/-1;display:flex;gap:8px}.mv-form .btns button{flex:1;min-height:44px}
+.mv-form .pri,.mv-det .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#movMsg{color:var(--ing);font-size:13px;margin:2px 0 4px;overflow-wrap:anywhere}
+#movMsg:empty{display:none}
+.mv-day{color:var(--mut);font-size:12px;margin:14px 2px 4px;text-transform:capitalize}
+.mv-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 8px;align-items:center;background:var(--card2);border-radius:10px;padding:8px 10px;margin:4px 0;cursor:pointer;border:1px solid transparent}
+.mv-row.sin{border-color:var(--var)}
+.mv-e{font-size:20px;text-align:center}
+.mv-n{overflow-wrap:anywhere;font-weight:600}
+.mv-n em{font-style:normal;font-weight:400;font-size:11px;color:var(--var);border:1px solid var(--var);border-radius:6px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.mv-a{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.mv-o{grid-column:2/-1;font-size:12px;color:var(--mut);overflow-wrap:anywhere;word-break:break-word}
+.mv-q{grid-column:2/-1;margin-top:4px}
+.mv-det{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px;cursor:default}
+.mv-det .w{grid-column:1/-1}
+.mv-det label{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
+.mv-det button{min-height:44px}
+.mv-empty{color:var(--mut);padding:8px 2px}
 #login{position:fixed;inset:0;background:var(--bg);display:none;place-items:center;z-index:50;padding:20px}
 #login.show{display:grid}
 #login form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
@@ -176,6 +208,20 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
     <div class="sumrow" id="dTot"></div>
     <div class="row dh"><span class="grip" style="padding:0"></span><span style="flex:1">A quién / concepto</span><span style="width:96px;text-align:right">Total</span><span style="width:96px;text-align:right">Pagado</span><span style="width:96px;text-align:right">Pendiente</span><span style="width:30px"></span></div>
     <div id="dList"></div><button class="add" id="dAdd">+ Añadir deuda</button></div>
+  </div>
+  <div class="card sec" id="movSec" style="margin-top:16px"><h2>Movimientos</h2>
+    <div class="mv-tot"><span>Gastado este mes</span><b id="movTot"></b></div>
+    <div id="movSum"></div>
+    <div class="mv-bar"><button class="add" id="movAdd">+ Añadir gasto</button><button id="movSinBtn" hidden></button></div>
+    <div class="mv-form" id="movForm" hidden>
+      <div><label for="mfImp">Importe</label><input id="mfImp" type="number" step="0.01" inputmode="decimal" placeholder="0,00"></div>
+      <div><label for="mfFec">Fecha</label><input id="mfFec" type="date"></div>
+      <div class="w"><label for="mfCat">Categoría</label><select id="mfCat"></select></div>
+      <div class="w"><label for="mfNota">Nota</label><input id="mfNota" type="text" maxlength="60" placeholder="Opcional"></div>
+      <div class="btns"><button id="mfOk" class="pri">Guardar</button><button id="mfNo">Cancelar</button></div>
+    </div>
+    <div id="movMsg"></div>
+    <div id="movList"></div>
   </div>
   <div class="card sec" style="margin-top:16px"><h2>Ahorros mes a mes</h2><table id="hist"></table></div>
   <div class="card chart" style="margin-top:16px">
@@ -360,6 +406,7 @@ function render(){
     };
   });
   totals();renderDebts();initFold();
+  if(window.movRender)movRender();
 }
 
 function initFold(){
@@ -602,7 +649,7 @@ document.getElementById('stwrap').appendChild(stat);
   document.addEventListener('click',e=>{if(!h.contains(e.target))h.classList.remove('open')});})();
 function migrate(){
   let mig=false;
-  db.debts=db.debts||[];db.owed=db.owed||[];
+  db.debts=db.debts||[];db.owed=db.owed||[];db.movs=db.movs||[];db.movcorr=db.movcorr||{};db.movreglas=db.movreglas||{};
   for(const m in db.months)db.months[m].forEach(x=>{
     if(!x.k){x.k=x.g+'|'+((x.n||'').trim().toLowerCase()||uid());mig=true}
     if(x.b===undefined){x.b=x.a;mig=true}
@@ -659,6 +706,136 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   window.bancoCarga=carga;
   carga(); setInterval(carga,300000);
 })();
+</script>
+<script>
+// ---------- Movimientos: registro (no toca el saldo ni el previsto) ----------
+const MV={cats:{},movs:[],open:null,onlySin:false,msg:'',sig:''};
+try{const c=JSON.parse(localStorage.getItem('gastos.movs'));if(c&&c.movs){MV.cats=c.cats||{};MV.movs=c.movs}}catch(e){}
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cn=k=>MV.cats[k]||{n:k||'Otros',e:'📦',c:'#a1a1aa'};
+const tituloMv=t=>String(t||'').toLowerCase().replace(/(^|\s)(\S)/g,(a,b,c)=>b+c.toUpperCase());
+const hoyStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const SIN_APRENDER=['bizum','transferencia','ingreso'];
+function movAll(){
+  const corr=db.movcorr||{},reg=db.movreglas||{},out=[];
+  MV.movs.forEach(m=>{
+    const c=corr[m.id];if(c&&c.x)return;
+    const cat=(c&&c.c)||(m.clave&&reg[m.clave])||m.cat;
+    let nombre;
+    if(cat===m.cat)nombre=m.nombre;
+    else if(cat==='sin')nombre=tituloMv(m.clave)||m.nombre;
+    else nombre=(m.clave&&!SIN_APRENDER.includes(cat))?cn(cat).n+' · '+tituloMv(m.clave):cn(cat).n;
+    out.push({id:m.id,fecha:m.fecha,importe:m.importe,cat,cat0:m.cat,nombre,clave:m.clave,texto:m.texto_original,showOrig:cat==='sin'||(m.orig&&cat===m.cat),man:false});
+  });
+  (db.movs||[]).forEach(m=>out.push({id:m.id,fecha:m.fecha,importe:m.importe,cat:m.cat,cat0:m.cat,nombre:cn(m.cat).n+(m.nota?' · '+m.nota:''),clave:'',texto:m.nota||'',showOrig:false,man:true}));
+  return out;
+}
+function catOpts(sel,first){
+  const ks=Object.keys(MV.cats).filter(k=>k!=='sin');
+  return (first?'<option value="">'+first+'</option>':'')+ks.map(k=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(cn(k).e)} ${esc(cn(k).n)}</option>`).join('');
+}
+function movRender(){
+  const sec=document.getElementById('movSec');if(!sec||typeof db==='undefined'||!db.months)return;
+  db.movs=db.movs||[];db.movcorr=db.movcorr||{};db.movreglas=db.movreglas||{};
+  const $=id=>document.getElementById(id);
+  const sig=Object.keys(MV.cats).join(',');
+  if(sig!==MV.sig&&!$('movForm').contains(document.activeElement)){MV.sig=sig;const v=$('mfCat').value;$('mfCat').innerHTML=catOpts(v||'comida',null);if(v)$('mfCat').value=v}
+  const L=movAll().filter(x=>x.fecha.slice(0,7)===cur);
+  const by={};L.forEach(x=>{if(x.cat==='ingreso'||x.cat==='transferencia')return;by[x.cat]=(by[x.cat]||0)-x.importe});
+  const rows=Object.entries(by).filter(e=>e[1]>0.004).sort((a,b)=>b[1]-a[1]);
+  const tot=rows.reduce((s,e)=>s+e[1],0),mx=rows.length?rows[0][1]:1;
+  $('movTot').textContent=eur.format(tot);
+  $('movSum').innerHTML=rows.map(([k,v])=>`<div class="mv-s"><span class="mv-e">${esc(cn(k).e)}</span><span class="mv-sn">${esc(cn(k).n)}</span><b>${eur.format(v)}</b><i style="width:${Math.max(3,v/mx*100).toFixed(1)}%;background:${esc(cn(k).c)}"></i></div>`).join('');
+  const nSin=L.filter(x=>x.cat==='sin').length,sb=$('movSinBtn');
+  sb.hidden=!nSin&&!MV.onlySin;sb.textContent=MV.onlySin?'Ver todos':'Sin clasificar: '+nSin;
+  $('movMsg').textContent=MV.msg;
+  let V=L.slice().sort((a,b)=>a.fecha<b.fecha?1:a.fecha>b.fecha?-1:0);
+  if(MV.onlySin)V=V.filter(x=>x.cat==='sin');
+  const list=$('movList');
+  if(!V.length){list.innerHTML='<div class="mv-empty">'+(MV.onlySin?'Todo clasificado':'Sin movimientos este mes')+'</div>';return}
+  let h='',day='';
+  V.forEach(x=>{
+    if(x.fecha!==day){day=x.fecha;const[yy,mm,dd]=x.fecha.split('-').map(Number);h+='<div class="mv-day">'+esc(new Date(yy,mm-1,dd).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}))+'</div>'}
+    const sin=x.cat==='sin',open=MV.open===x.id;
+    h+=`<div class="mv-row${sin?' sin':''}" data-id="${esc(x.id)}"><span class="mv-e">${esc(cn(x.cat).e)}</span><span class="mv-n">${esc(x.nombre)}${sin?'<em>Sin clasificar</em>':''}</span><span class="mv-a ${x.importe>0?'pos':''}">${(x.importe>0?'+':'')+eur.format(x.importe)}</span>`;
+    if((x.showOrig||open)&&x.texto&&!x.man)h+=`<span class="mv-o">${esc(x.texto)}</span>`;
+    if(sin&&!open)h+=`<select class="mv-q" data-act="cat" data-id="${esc(x.id)}">${catOpts('','Clasificar…')}</select>`;
+    if(open){
+      if(x.man){const m=db.movs.find(y=>y.id===x.id)||{};
+        h+=`<div class="mv-det"><div><label>Importe</label><input data-act="imp" data-id="${esc(x.id)}" type="number" step="0.01" inputmode="decimal" value="${Math.abs(x.importe)}"></div><div><label>Fecha</label><input data-act="fec" data-id="${esc(x.id)}" type="date" value="${esc(x.fecha)}"></div><div class="w"><label>Categoría</label><select data-act="cat" data-id="${esc(x.id)}">${catOpts(x.cat,null)}</select></div><div class="w"><label>Nota</label><input data-act="nota" data-id="${esc(x.id)}" type="text" maxlength="60" value="${esc(m.nota||'')}"></div><button class="w" data-act="del" data-id="${esc(x.id)}">Borrar</button></div>`}
+      else h+=`<div class="mv-det"><div class="w"><label>Categoría</label><select data-act="cat" data-id="${esc(x.id)}">${catOpts(x.cat,null)}</select></div><button class="w" data-act="del" data-id="${esc(x.id)}">Quitar de la lista</button></div>`;
+    }
+    h+='</div>';
+  });
+  list.innerHTML=h;
+}
+function movSetCat(id,cat){
+  if(!cat)return;
+  const man=db.movs.find(x=>x.id===id);
+  if(man){man.cat=cat;MV.msg='';save();movRender();return}
+  const m=MV.movs.find(x=>x.id===id);if(!m)return;
+  db.movcorr=db.movcorr||{};db.movreglas=db.movreglas||{};
+  const aprende=m.clave&&!SIN_APRENDER.includes(m.cat)&&!SIN_APRENDER.includes(cat);
+  if(aprende){
+    db.movreglas[m.clave]=cat;
+    if(db.movcorr[id]){delete db.movcorr[id].c;if(!Object.keys(db.movcorr[id]).length)delete db.movcorr[id]}
+    MV.msg='Aprendido: '+tituloMv(m.clave)+' → '+cn(cat).n;
+  }else{db.movcorr[id]={...(db.movcorr[id]||{}),c:cat};MV.msg=''}
+  save();movRender();
+}
+(function(){
+  const $=id=>document.getElementById(id);
+  const list=$('movList');
+  list.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-act]');
+    if(b&&b.dataset.act==='del'){
+      const id=b.dataset.id;
+      if(db.movs.some(x=>x.id===id))db.movs=db.movs.filter(x=>x.id!==id);
+      else{db.movcorr=db.movcorr||{};db.movcorr[id]={...(db.movcorr[id]||{}),x:1}}
+      MV.open=null;MV.msg='';save();movRender();return;
+    }
+    if(e.target.closest('.mv-det,.mv-q'))return;
+    const r=e.target.closest('.mv-row');if(!r)return;
+    MV.open=MV.open===r.dataset.id?null:r.dataset.id;movRender();
+  });
+  list.addEventListener('change',e=>{
+    const t=e.target,a=t.dataset.act,id=t.dataset.id;if(!a)return;
+    if(a==='cat'){movSetCat(id,t.value);return}
+    const m=db.movs.find(x=>x.id===id);if(!m)return;
+    if(a==='imp'){const v=Math.abs(parseFloat(t.value));if(!isNaN(v))m.importe=-Math.round(v*100)/100}
+    else if(a==='fec'){if(t.value)m.fecha=t.value}
+    else if(a==='nota')m.nota=t.value.trim();
+    save();movRender();
+  });
+  $('movAdd').onclick=()=>{
+    const f=$('movForm');f.hidden=!f.hidden;
+    if(!f.hidden){$('mfFec').value=hoyStr();$('mfImp').value='';$('mfNota').value='';$('mfImp').focus()}
+  };
+  $('mfNo').onclick=()=>{$('movForm').hidden=true};
+  $('mfOk').onclick=()=>{
+    const v=Math.abs(parseFloat($('mfImp').value));
+    if(isNaN(v)||v===0){$('mfImp').focus();return}
+    const fecha=$('mfFec').value||hoyStr();
+    db.movs=db.movs||[];
+    db.movs.push({id:'m'+uid()+uid(),fecha,importe:-Math.round(v*100)/100,cat:$('mfCat').value||'otros',nota:$('mfNota').value.trim()});
+    MV.msg=fecha.slice(0,7)===cur?'':'Guardado en '+fecha.slice(0,7);
+    $('movForm').hidden=true;save();movRender();
+  };
+  $('movSinBtn').onclick=()=>{MV.onlySin=!MV.onlySin;movRender()};
+})();
+async function movsCarga(){
+  if(typeof loginShown!=='undefined'&&loginShown)return;
+  try{
+    const r=await api('/api/movs');const j=await r.json();
+    if(j&&Array.isArray(j.movs)){
+      MV.cats=j.cats||MV.cats;MV.movs=j.movs;
+      try{localStorage.setItem('gastos.movs',JSON.stringify({cats:MV.cats,movs:MV.movs}))}catch(e){}
+      if(typeof db!=='undefined'&&db.months&&db.months[cur]&&canApply())movRender();
+    }
+  }catch(e){}
+}
+(function(){const o=window.bancoCarga;window.bancoCarga=function(){if(o)o();movsCarga()}})();
+setTimeout(movsCarga,1500);
 </script>
 </body>
 </html>
