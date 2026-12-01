@@ -473,14 +473,14 @@ function render(){
     items().filter(x=>x.g===G.k).forEach(it=>list.appendChild(rowEl(it,G)));
     const rowItem=new Map();
     items().filter(x=>x.g===G.k).forEach((it,i)=>rowItem.set(list.children[i],it));
-    sortable(list,rows=>{
+    const wire=sortable(list,rows=>{
       const arr=all(),pos=[];arr.forEach((x,i)=>{if(x.g===G.k&&!x.del)pos.push(i)});
       const ord=rows.map(r=>rowItem.get(r)).filter(Boolean);
       ord.forEach((it,i)=>{arr[pos[i]]=it});save();
     });
     s.querySelector('.add').onclick=()=>{
       const it=mk(G.k,'',0);all().push(it);fresh.add(it.id);save();
-      const r=rowEl(it,G);list.appendChild(r);r.querySelector('input[type=text]').focus();totals();
+      const r=rowEl(it,G);list.appendChild(r);rowItem.set(r,it);wire(r);r.querySelector('input[type=text]').focus();totals();
     };
   });
   totals();renderDebts();initFold();
@@ -502,7 +502,7 @@ function initFold(){
 }
 function sortable(list,onDone){
   let dragEl=null;
-  list.querySelectorAll('.row').forEach(r=>{
+  const wire=r=>{
     const g=r.querySelector('.grip');if(!g)return;
     g.onmousedown=()=>{r.draggable=true};g.onmouseup=()=>{r.draggable=false};
     r.ondragstart=e=>{dragEl=r;dragging=true;r.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','x')}catch(x){}};
@@ -535,7 +535,9 @@ function sortable(list,onDone){
       list.querySelectorAll('.over-t,.over-b').forEach(x=>x.classList.remove('over-t','over-b'));
       onDone([...list.querySelectorAll('.row')]);
     };
-  });
+  };
+  list.querySelectorAll('.row').forEach(wire);
+  return wire;
 }
 function rowEl(it,G){
   const r=document.createElement('div');r.className='row'+(it.p?' paid':'');
