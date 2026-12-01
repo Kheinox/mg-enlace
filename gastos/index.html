@@ -160,6 +160,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 .mv-e{font-size:20px;text-align:center}
 .mv-n{overflow-wrap:anywhere;font-weight:600}
 .mv-n em{font-style:normal;font-weight:400;font-size:11px;color:var(--var);border:1px solid var(--var);border-radius:6px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.mv-n em.ret{color:var(--mut);border-color:var(--mut)}
 .mv-a{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .mv-o{grid-column:2/-1;font-size:12px;color:var(--mut);overflow-wrap:anywhere;word-break:break-word}
 .mv-q{grid-column:2/-1;margin-top:4px}
@@ -709,8 +710,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 </script>
 <script>
 // ---------- Movimientos: registro (no toca el saldo ni el previsto) ----------
-const MV={cats:{},movs:[],open:null,onlySin:false,msg:'',sig:''};
-try{const c=JSON.parse(localStorage.getItem('gastos.movs'));if(c&&c.movs){MV.cats=c.cats||{};MV.movs=c.movs}}catch(e){}
+const MV={corte:'',cats:{},movs:[],open:null,onlySin:false,msg:'',sig:''};
+try{const c=JSON.parse(localStorage.getItem('gastos.movs'));if(c&&c.movs){MV.cats=c.cats||{};MV.movs=c.movs;MV.corte=c.corte||''}}catch(e){}
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cn=k=>MV.cats[k]||{n:k||'Otros',e:'📦',c:'#a1a1aa'};
 const tituloMv=t=>String(t||'').toLowerCase().replace(/(^|\s)(\S)/g,(a,b,c)=>b+c.toUpperCase());
@@ -725,10 +726,10 @@ function movAll(){
     if(cat===m.cat)nombre=m.nombre;
     else if(cat==='sin')nombre=tituloMv(m.clave)||m.nombre;
     else nombre=(m.clave&&!SIN_APRENDER.includes(cat))?cn(cat).n+' · '+tituloMv(m.clave):cn(cat).n;
-    out.push({id:m.id,fecha:m.fecha,importe:m.importe,cat,cat0:m.cat,nombre,clave:m.clave,texto:m.texto_original,showOrig:cat==='sin'||(m.orig&&cat===m.cat),man:false});
+    out.push({id:m.id,fecha:m.fecha,importe:m.importe,cat,cat0:m.cat,nombre,clave:m.clave,texto:m.texto_original,showOrig:cat==='sin'||(m.orig&&cat===m.cat),man:false,ret:!!m.ret});
   });
   (db.movs||[]).forEach(m=>out.push({id:m.id,fecha:m.fecha,importe:m.importe,cat:m.cat,cat0:m.cat,nombre:cn(m.cat).n+(m.nota?' · '+m.nota:''),clave:'',texto:m.nota||'',showOrig:false,man:true}));
-  return out;
+  return MV.corte?out.filter(x=>x.fecha>=MV.corte):out;
 }
 function catOpts(sel,first){
   const ks=Object.keys(MV.cats).filter(k=>k!=='sin');
@@ -757,7 +758,7 @@ function movRender(){
   V.forEach(x=>{
     if(x.fecha!==day){day=x.fecha;const[yy,mm,dd]=x.fecha.split('-').map(Number);h+='<div class="mv-day">'+esc(new Date(yy,mm-1,dd).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}))+'</div>'}
     const sin=x.cat==='sin',open=MV.open===x.id;
-    h+=`<div class="mv-row${sin?' sin':''}" data-id="${esc(x.id)}"><span class="mv-e">${esc(cn(x.cat).e)}</span><span class="mv-n">${esc(x.nombre)}${sin?'<em>Sin clasificar</em>':''}</span><span class="mv-a ${x.importe>0?'pos':''}">${(x.importe>0?'+':'')+eur.format(x.importe)}</span>`;
+    h+=`<div class="mv-row${sin?' sin':''}" data-id="${esc(x.id)}"><span class="mv-e">${esc(cn(x.cat).e)}</span><span class="mv-n">${esc(x.nombre)}${sin?'<em>Sin clasificar</em>':''}${x.ret?'<em class="ret">Retenido</em>':''}</span><span class="mv-a ${x.importe>0?'pos':''}">${(x.importe>0?'+':'')+eur.format(x.importe)}</span>`;
     if((x.showOrig||open)&&x.texto&&!x.man)h+=`<span class="mv-o">${esc(x.texto)}</span>`;
     if(sin&&!open)h+=`<select class="mv-q" data-act="cat" data-id="${esc(x.id)}">${catOpts('','Clasificar…')}</select>`;
     if(open){
@@ -828,8 +829,8 @@ async function movsCarga(){
   try{
     const r=await api('/api/movs');const j=await r.json();
     if(j&&Array.isArray(j.movs)){
-      MV.cats=j.cats||MV.cats;MV.movs=j.movs;
-      try{localStorage.setItem('gastos.movs',JSON.stringify({cats:MV.cats,movs:MV.movs}))}catch(e){}
+      MV.cats=j.cats||MV.cats;MV.movs=j.movs;MV.corte=j.corte||'';
+      try{localStorage.setItem('gastos.movs',JSON.stringify({cats:MV.cats,movs:MV.movs,corte:MV.corte}))}catch(e){}
       if(typeof db!=='undefined'&&db.months&&db.months[cur]&&canApply())movRender();
     }
   }catch(e){}
