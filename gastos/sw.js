@@ -1,6 +1,6 @@
 // Service worker de Gastos: guarda solo la pagina y los iconos para abrir sin red.
 // Nunca toca los datos (/api/...), el enlace del tunel ni otras webs.
-const CACHE = 'gastos-v3';
+const CACHE = 'gastos-39d7a51e0f88'; // publicar_web.py pone aqui la version del contenido
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/api/') || url.pathname.endsWith('enlace.json')) return;
+  if (url.pathname.includes('/api/') || url.pathname.endsWith('enlace.json') || url.pathname.endsWith('version.json')) return;
   // Primero la red (para tener siempre la ultima version); si no hay, la copia guardada.
   e.respondWith(fetch(req, {cache: 'no-cache'}).then(res => {
     if (res.ok) {

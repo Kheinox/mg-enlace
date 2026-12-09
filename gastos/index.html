@@ -787,6 +787,38 @@ async function boot(){
 }
 boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// --- Autoactualizacion: compara la version embebida con version.json (siempre de la red) ---
+const APP_VER='39d7a51e0f88'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
+let verBusy=false;
+async function checkVersion(){
+  if(verBusy||APP_VER.indexOf('__')===0||location.protocol!=='https:')return;
+  verBusy=true;
+  try{
+    const r=await fetch('version.json?r='+Math.random().toString(36).slice(2),{cache:'no-store'});
+    if(!r.ok)return;
+    const v=(await r.json()).v;
+    if(!v||v===APP_VER)return;
+    // evita bucles: una sola recarga por version nueva
+    let last='';try{last=sessionStorage.getItem('gastos.reload')||''}catch(e){}
+    if(last===v)return;
+    try{sessionStorage.setItem('gastos.reload',v)}catch(e){}
+    let t=document.getElementById('updToast');
+    if(!t){t=document.createElement('div');t.id='updToast';t.textContent='Actualizando…';
+      t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#818cf8;color:#fff;padding:10px 20px;border-radius:20px;font-size:14px;z-index:99999';
+      document.body.appendChild(t)}
+    // no perder cambios: espera a que se guarden
+    // (si el PC no responde, persistLocal guarda los cambios en el movil y boot() los reenvia tras recargar)
+    for(let i=0;i<25&&(dirty||saving);i++){if(dirty&&!saving&&!loginShown)flush();await new Promise(z=>setTimeout(z,200))}
+    if(dirty||saving)persistLocal();
+    try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update().catch(()=>{})))}
+      if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+    location.replace(location.pathname+'?v='+encodeURIComponent(v));
+  }catch(e){}finally{verBusy=false}
+}
+checkVersion();
+addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
+addEventListener('focus',checkVersion);
+addEventListener('pageshow',checkVersion);
 </script>
 <script>
 (function(){
