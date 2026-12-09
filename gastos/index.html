@@ -790,7 +790,7 @@ async function boot(){
 boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // --- Autoactualizacion: compara la version embebida con version.json (siempre de la red) ---
-const APP_VER='e1e419827d5e'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
+const APP_VER='e9f5d3de6459'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
 let verBusy=false;
 async function checkVersion(){
   if(verBusy||APP_VER.indexOf('__')===0||location.protocol!=='https:')return;
@@ -1256,7 +1256,7 @@ function movSetCat(id,cat){
     if(k==='rm'){S.dirty=true;if(S.parts.length>2)S.parts.splice(+b.dataset.k,1);movRender();return}
     if(k==='cancel'){MV.spl=null;movRender();return}
     if(k==='save'){splSave();return}
-    if(k==='fit'){tkFit();movRender();return}
+    if(k==='fit'){S.dirty=true;tkFit();movRender();return}
     if(k==='undo'){
       const c=db.movcorr[S.id];if(c){delete c.sp;delete c.tk;delete c.cm;if(!Object.keys(c).length)delete db.movcorr[S.id]}
       MV.spl=null;MV.open=null;MV.msg='';save();movRender();return}
