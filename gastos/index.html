@@ -790,7 +790,7 @@ async function boot(){
 boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // --- Autoactualizacion: compara la version embebida con version.json (siempre de la red) ---
-const APP_VER='9afc63c98c7d'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
+const APP_VER='e1e419827d5e'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
 let verBusy=false;
 async function checkVersion(){
   if(verBusy||APP_VER.indexOf('__')===0||location.protocol!=='https:')return;
@@ -984,7 +984,7 @@ function splitHtml(id,tot,imp){
   const S=splInit(id,tot,imp),I=splInfo(S),e=esc(id);
   return `<div class="mv-sp" data-sid="${e}"><div class="sp-t ${I.cls}" data-sp-t>${esc(I.t)}</div>`+
     S.parts.map((q,k)=>`<div class="sp-p"><div><label>Importe ${k+1}</label><input data-sp="i" data-k="${k}" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(q.i)}"></div><div><label>Categoría</label><select data-sp="c" data-k="${k}">${catOpts(q.c,'Igual que el original')+`<option value="sin"${q.c==='sin'?' selected':''}>📦 Sin clasificar</option>`}</select></div>${S.parts.length>2?`<button data-sp="rm" data-k="${k}" aria-label="Quitar parte">✕</button>`:'<span></span>'}<div class="n"><input data-sp="n" data-k="${k}" type="text" maxlength="30" placeholder="Nota (opcional)" value="${esc(q.n)}"></div></div>`).join('')+
-    `<button data-sp="add">+ Añadir parte</button><div class="sp-b"><button class="pri" data-sp="save" data-sok ${I.ok?'':'disabled'}>Guardar división</button>${S.exist?'<button data-sp="undo">Deshacer división</button>':'<button data-sp="cancel">Cancelar</button>'}</div>${S.tk?`<div class="sp-t ${S.tk.dif?'bad':''}">${esc(S.tk.t)}</div>`:''}<button data-sp="fit" data-sfit ${I.d===0?'hidden':''}>Cuadrar la diferencia</button>${tkHtml(id)}</div>`;
+    `<button data-sp="add">+ Añadir parte</button><div class="sp-b"><button class="pri" data-sp="save" data-sok ${I.ok&&(!S.exist||S.dirty)?'':'disabled'}>${S.exist?'Guardar cambios':'Guardar división'}</button>${S.exist?'<button data-sp="undo">Deshacer división</button>':'<button data-sp="cancel">Cancelar</button>'}</div>${S.exist?`<div class="sp-t" data-sp-saved ${S.dirty?'hidden':''}>Ya guardado · Deshacer división restaura el gasto original</div>`:''}${S.tk?`<div class="sp-t ${S.tk.dif?'bad':''}">${esc(S.tk.t)}</div>`:''}<button data-sp="fit" data-sfit ${I.d===0?'hidden':''}>Cuadrar la diferencia</button>${tkHtml(id)}</div>`;
 }
 function splSave(){
   const S=MV.spl;if(!S||!splInfo(S).ok)return;
@@ -1224,16 +1224,17 @@ function movSetCat(id,cat){
     save();movRender();
   });
   const spF=t=>{const S=MV.spl;if(!S||!t.dataset.sp)return null;const q=S.parts[+t.dataset.k];return q?[S,q,t.dataset.sp]:null};
-  const spUpd=det=>{const I=splInfo(MV.spl),el=det.querySelector('[data-sp-t]');if(el){el.textContent=I.t;el.className='sp-t '+I.cls}const b=det.querySelector('[data-sok]');if(b)b.disabled=!I.ok;const f=det.querySelector('[data-sfit]');if(f)f.hidden=I.d===0};
+  const spUpd=det=>{const I=splInfo(MV.spl),el=det.querySelector('[data-sp-t]');if(el){el.textContent=I.t;el.className='sp-t '+I.cls}const b=det.querySelector('[data-sok]');if(b)b.disabled=!(I.ok&&(!MV.spl.exist||MV.spl.dirty));const sv=det.querySelector('[data-sp-saved]');if(sv)sv.hidden=!!MV.spl.dirty;const f=det.querySelector('[data-sfit]');if(f)f.hidden=I.d===0};
   list.addEventListener('input',e=>{
     const r=spF(e.target);if(!r)return;
     const[S,q,k]=r;if(k==='i'||k==='n')q[k]=e.target.value;else return;
+    S.dirty=true;
     if(k==='i')q.t=undefined;
     spUpd(e.target.closest('.mv-sp'));
   });
   list.addEventListener('change',e=>{
     const r=spF(e.target);if(!r||r[2]!=='c')return;
-    r[1].c=e.target.value;
+    r[1].c=e.target.value;r[0].dirty=true;
   });
   list.addEventListener('click',e=>{
     const b=e.target.closest('button[data-tk]');if(!b)return;
@@ -1251,8 +1252,8 @@ function movSetCat(id,cat){
     if(k==='open'){const x=movAll().find(y=>y.id===id);if(!x)return;MV.spl=null;splInit(id,x.tot,x.importe);movRender();return}
     if(k==='rest'){const c=db.movcorr[id];if(c){delete c.i;if(!Object.keys(c).length)delete db.movcorr[id]}MV.msg='';save();movRender();return}
     const S=MV.spl;if(!S)return;
-    if(k==='add'){S.parts.push({pid:'p'+uid()+uid(),i:'',c:'',n:''});movRender();return}
-    if(k==='rm'){if(S.parts.length>2)S.parts.splice(+b.dataset.k,1);movRender();return}
+    if(k==='add'){S.dirty=true;S.parts.push({pid:'p'+uid()+uid(),i:'',c:'',n:''});movRender();return}
+    if(k==='rm'){S.dirty=true;if(S.parts.length>2)S.parts.splice(+b.dataset.k,1);movRender();return}
     if(k==='cancel'){MV.spl=null;movRender();return}
     if(k==='save'){splSave();return}
     if(k==='fit'){tkFit();movRender();return}
