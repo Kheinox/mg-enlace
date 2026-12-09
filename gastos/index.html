@@ -788,7 +788,7 @@ async function boot(){
 boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // --- Autoactualizacion: compara la version embebida con version.json (siempre de la red) ---
-const APP_VER='39d7a51e0f88'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
+const APP_VER='6f7c9403878d'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
 let verBusy=false;
 async function checkVersion(){
   if(verBusy||APP_VER.indexOf('__')===0||location.protocol!=='https:')return;
@@ -990,12 +990,12 @@ function tkHtml(id){
   if(!m)return '';
   const c=db.movcorr&&db.movcorr[id],imp=c&&typeof c.i==='number'?c.i:m.importe;
   if(imp>=0)return '';
-  const up=`<button data-tk="up" data-id="${e}">Subir ticket</button><button data-tk="cam" data-id="${e}">Hacer foto</button>`;
+  const up=`<button data-tk="up" data-id="${e}">Subir ticket (foto o PDF)</button><button data-tk="cam" data-id="${e}">Hacer foto</button>`;
   let h='<div class="mv-tk">';
   if(T.estado==='leyendo'||T.sub)h+='<div class="tk-t">Leyendo ticket… (unos 10-30 s)</div>';
-  else if(T.estado==='listo')h+=`<div class="tk-t">Ticket leído${T.res&&T.res.comercio?' ('+esc(T.res.comercio)+')':''}</div><button data-tk="use" data-id="${e}">Usar propuesta</button><button data-tk="ver" data-id="${e}">Ver foto</button><button data-tk="up" data-id="${e}">Otra foto</button><button data-tk="del" data-id="${e}">Quitar ticket</button>`;
+  else if(T.estado==='listo')h+=`<div class="tk-t">Ticket leído${T.res&&T.res.comercio?' ('+esc(T.res.comercio)+')':''}</div><button data-tk="use" data-id="${e}">Usar propuesta</button><button data-tk="ver" data-id="${e}">Ver ticket</button><button data-tk="up" data-id="${e}">Otro ticket</button><button data-tk="del" data-id="${e}">Quitar ticket</button>`;
   else if(T.estado==='error')h+=`<div class="tk-t bad">${esc(T.msg||'No se pudo leer el ticket')}</div>${up}`;
-  else if(T.foto)h+=`<div class="tk-t">Hay una foto guardada sin lectura</div>${up}<button data-tk="ver" data-id="${e}">Ver foto</button><button data-tk="del" data-id="${e}">Quitar ticket</button>`;
+  else if(T.foto)h+=`<div class="tk-t">Hay un ticket guardado sin lectura</div>${up}<button data-tk="ver" data-id="${e}">Ver ticket</button><button data-tk="del" data-id="${e}">Quitar ticket</button>`;
   else h+=up;
   return h+'</div>';
 }
@@ -1012,18 +1012,25 @@ async function tkEstado(id){
 async function tkSubir(id,file){
   const T=MV.tk[id]=MV.tk[id]||{};T.sub=true;T.estado='';T.espera=true;MV.tkm={id,res:null,items:null};tkmRender();movRender();
   try{
+    const esPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name||'');
+    let blob;
+    if(esPdf){
+      if(file.size>10*1024*1024)throw new Error('PDF de más de 10 MB');
+      blob=file;
+    }else{
     let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){bmp=await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=URL.createObjectURL(file)})}
     const w0=bmp.width||bmp.naturalWidth,h0=bmp.height||bmp.naturalHeight,k=Math.min(1,2200/Math.max(w0,h0));
     const cv=document.createElement('canvas');cv.width=Math.round(w0*k);cv.height=Math.round(h0*k);
     cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
-    const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.85));
+    blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.85));
+    }
     const r=await api('/api/ticket?id='+encodeURIComponent(id),{method:'POST',body:blob});const j=await r.json();
     if(!j.ok)throw new Error(j.msg||'No se pudo subir');
     T.sub=false;T.estado='leyendo';movRender();setTimeout(()=>tkEstado(id),1500);
-  }catch(e){T.sub=false;T.estado='error';T.msg='No se pudo subir la foto';movRender();tkmRender()}
+  }catch(e){T.sub=false;T.estado='error';T.msg=/PDF de más/.test(e.message)?e.message:/decode|source|load|bitmap|undefined/i.test(e.message||'x')&&e.name!=='TypeError'?'No se pudo leer la imagen (formato no compatible, p. ej. HEIC: haz una captura o usa JPG/PNG)':'No se pudo subir el ticket';movRender();tkmRender()}
 }
 function tkPick(id,cam){
-  const i=document.createElement('input');i.type='file';i.accept='image/*';if(cam)i.setAttribute('capture','environment');
+  const i=document.createElement('input');i.type='file';i.accept=cam?'image/*':'image/*,application/pdf';if(cam)i.setAttribute('capture','environment');
   i.onchange=()=>{if(i.files&&i.files[0])tkSubir(id,i.files[0])};i.click();
 }
 function tkApply(id){
@@ -1064,7 +1071,7 @@ function tkmRender(){
   let h='<div class="tkm-box" role="dialog" aria-modal="true"><div class="tkm-h"><b>Ticket'+(S.res&&S.res.comercio?' · '+esc(S.res.comercio):'')+'</b><button data-tkm="cancel" aria-label="Cerrar">✕</button></div>';
   if(!S.items){
     const err=T.estado==='error';
-    h+='<div class="tkm-body"><div class="tkm-msg">'+(err?esc(T.msg||'No se pudo leer el ticket'):'Leyendo ticket… (unos 10-30 s)')+'</div></div><div class="tkm-f">'+(err?`<div class="tkm-fb"><button data-tkm="up" data-id="${e}">Subir otra foto</button><button data-tkm="cam" data-id="${e}">Hacer foto</button><button data-tkm="cancel">Cerrar</button></div>`:'<button data-tkm="cancel">Cancelar</button>')+'</div></div>';
+    h+='<div class="tkm-body"><div class="tkm-msg">'+(err?esc(T.msg||'No se pudo leer el ticket'):'Leyendo ticket… (unos 10-30 s)')+'</div></div><div class="tkm-f">'+(err?`<div class="tkm-fb"><button data-tkm="up" data-id="${e}">Subir otro ticket</button><button data-tkm="cam" data-id="${e}">Hacer foto</button><button data-tkm="cancel">Cerrar</button></div>`:'<button data-tkm="cancel">Cancelar</button>')+'</div></div>';
     el.innerHTML=h;return;
   }
   const xc=tkmXcat(),I=tkmSums(S),F=tkmFoot(S);
@@ -1079,7 +1086,7 @@ function tkmRender(){
     h+='</div>';
   });
   h+='<button data-tkm="add">+ Añadir artículo</button></div>';
-  h+=`<div class="tkm-f"><div class="tkm-t" data-tkm-t>${esc(F.t)}</div><div class="tkm-t ${F.cls}" data-tkm-m>${esc(F.m)}</div><button data-tkm="fit" ${F.I.d===0?'hidden':''}>Cuadrar la diferencia</button><div class="tkm-fb"><button class="pri" data-tkm="ok" ${F.ok?'':'disabled'}>Confirmar</button><button data-tkm="ver" data-id="${e}">Ver foto</button><button data-tkm="cancel">Cancelar</button></div></div></div>`;
+  h+=`<div class="tkm-f"><div class="tkm-t" data-tkm-t>${esc(F.t)}</div><div class="tkm-t ${F.cls}" data-tkm-m>${esc(F.m)}</div><button data-tkm="fit" ${F.I.d===0?'hidden':''}>Cuadrar la diferencia</button><div class="tkm-fb"><button class="pri" data-tkm="ok" ${F.ok?'':'disabled'}>Confirmar</button><button data-tkm="ver" data-id="${e}">Ver ticket</button><button data-tkm="cancel">Cancelar</button></div></div></div>`;
   el.innerHTML=h;
   const nb=el.querySelector('.tkm-body');if(nb)nb.scrollTop=sc;
 }
