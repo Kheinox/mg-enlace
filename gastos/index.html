@@ -219,7 +219,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 .tkm-msg{padding:24px 8px;text-align:center;color:var(--mut)}
 @media(max-width:560px){.tkm-it{grid-template-columns:minmax(0,1fr) 92px}.tkm-it select{grid-column:1}.tkm-it button{grid-column:2}.tkm-fb{grid-template-columns:1fr 1fr}.tkm-fb .pri{grid-column:1/-1}}
 .tk-ov{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;padding:12px;overflow:auto}
-.tk-ov img{max-width:100%;height:auto}.tk-ov button{min-height:44px;margin-bottom:10px;padding:0 24px}
+.tk-ov img{max-width:100%;height:auto}.tk-ov .tk-pdf{color:#fff;margin-bottom:10px;text-decoration:underline}.tk-ov iframe{width:100%;flex:1;min-height:70vh;border:0;background:#fff;border-radius:6px}.tk-ov button{min-height:44px;margin-bottom:10px;padding:0 24px}
 .mv-det button.dl{margin-top:22px;color:var(--mut)}.mv-det button.dl.arm{color:#fff;background:#b91c1c;border-color:#b91c1c}
 #movBody{overflow-anchor:none}
 .mv-cn{grid-column:2/-1;font-size:12px;color:var(--mut);overflow-wrap:anywhere;word-break:break-word;line-height:1.25}
@@ -788,7 +788,7 @@ async function boot(){
 boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // --- Autoactualizacion: compara la version embebida con version.json (siempre de la red) ---
-const APP_VER='6f7c9403878d'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
+const APP_VER='38547d6f3ea4'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
 let verBusy=false;
 async function checkVersion(){
   if(verBusy||APP_VER.indexOf('__')===0||location.protocol!=='https:')return;
@@ -1018,7 +1018,7 @@ async function tkSubir(id,file){
       if(file.size>10*1024*1024)throw new Error('PDF de más de 10 MB');
       blob=file;
     }else{
-    let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){bmp=await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=URL.createObjectURL(file)})}
+    let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){bmp=await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ko(new Error('IMG'));im.src=URL.createObjectURL(file)})}
     const w0=bmp.width||bmp.naturalWidth,h0=bmp.height||bmp.naturalHeight,k=Math.min(1,2200/Math.max(w0,h0));
     const cv=document.createElement('canvas');cv.width=Math.round(w0*k);cv.height=Math.round(h0*k);
     cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
@@ -1027,7 +1027,7 @@ async function tkSubir(id,file){
     const r=await api('/api/ticket?id='+encodeURIComponent(id),{method:'POST',body:blob});const j=await r.json();
     if(!j.ok)throw new Error(j.msg||'No se pudo subir');
     T.sub=false;T.estado='leyendo';movRender();setTimeout(()=>tkEstado(id),1500);
-  }catch(e){T.sub=false;T.estado='error';T.msg=/PDF de más/.test(e.message)?e.message:/decode|source|load|bitmap|undefined/i.test(e.message||'x')&&e.name!=='TypeError'?'No se pudo leer la imagen (formato no compatible, p. ej. HEIC: haz una captura o usa JPG/PNG)':'No se pudo subir el ticket';movRender();tkmRender()}
+  }catch(e){T.sub=false;T.estado='error';T.msg=e.message==='IMG'?'No se pudo leer la imagen (formato no compatible, p. ej. HEIC: usa JPG/PNG, una captura o un PDF)':/PDF de más/.test(e.message)?e.message:'No se pudo subir el ticket';movRender();tkmRender()}
 }
 function tkPick(id,cam){
   const i=document.createElement('input');i.type='file';i.accept=cam?'image/*':'image/*,application/pdf';if(cam)i.setAttribute('capture','environment');
@@ -1150,9 +1150,14 @@ function tkFit(){
   }
 }
 async function tkVer(id){
-  try{const r=await api('/api/ticket/img?id='+encodeURIComponent(id));if(!r.ok)return;const u=URL.createObjectURL(await r.blob());
-    const o=document.createElement('div');o.className='tk-ov';o.innerHTML='<button>Cerrar</button><img alt="Ticket">';o.querySelector('img').src=u;
-    o.onclick=()=>{o.remove();URL.revokeObjectURL(u)};document.body.appendChild(o)}catch(e){}
+  try{const r=await api('/api/ticket/img?id='+encodeURIComponent(id));if(!r.ok)return;
+    const bl=await r.blob(),u=URL.createObjectURL(bl),pdf=/pdf/i.test(bl.type);
+    const o=document.createElement('div');o.className='tk-ov';
+    o.innerHTML=pdf?'<button>Cerrar</button><a class="tk-pdf" target="_blank" rel="noopener">Abrir el PDF en otra pestaña</a><iframe title="Ticket PDF"></iframe>':'<button>Cerrar</button><img alt="Ticket">';
+    const cl=()=>{o.remove();URL.revokeObjectURL(u)};
+    if(pdf){o.querySelector('a').href=u;o.querySelector('iframe').src=u;o.querySelector('button').onclick=cl}
+    else{o.querySelector('img').src=u;o.onclick=cl}
+    document.body.appendChild(o)}catch(e){}
 }
 function movSetCat(id,cat){
   if(!cat)return;
