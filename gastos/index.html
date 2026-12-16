@@ -63,7 +63,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:0 0 6px;font-size:16px}dialog
 .stat b{font-size:20px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px}
 @media(max-width:800px){.pair{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:1fr 1fr}.grid{grid-template-columns:minmax(0,1fr)}}
-.grip{touch-action:none}
+.grip{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none}
 .sec>h2.fh{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
 .sec>h2.fh::after{content:"▾";color:var(--mut);font-size:18px;line-height:1;margin-left:8px;transition:transform .2s}
 .sec>h2.fh:not(:has(span))::after{margin-left:auto}
@@ -538,14 +538,18 @@ function sortable(list,onDone){
     // arrastre tactil (movil): mantener el dedo en ⠿ y mover
     let tgt=null;
     const clr=()=>list.querySelectorAll('.over-t,.over-b').forEach(x=>x.classList.remove('over-t','over-b'));
-    g.addEventListener('touchstart',e=>{e.preventDefault();dragging=true;tgt=null;r.classList.add('drag')},{passive:false});
+    let armed=false,lp=null,sx=0,sy=0;
+    g.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;armed=false;clearTimeout(lp);lp=setTimeout(()=>{armed=true;dragging=true;tgt=null;r.classList.add('drag');if(navigator.vibrate)navigator.vibrate(25)},400)},{passive:true});
     g.addEventListener('touchmove',e=>{
-      e.preventDefault();const t=e.touches[0];
+      const t=e.touches[0];
+      if(!armed){if(Math.abs(t.clientY-sy)>8||Math.abs(t.clientX-sx)>8)clearTimeout(lp);return}
+      e.preventDefault();
       if(t.clientY<70)scrollBy(0,-14);else if(t.clientY>innerHeight-70)scrollBy(0,14);
       const el=document.elementFromPoint(t.clientX,t.clientY),tr=el&&el.closest('.row');clr();tgt=null;
       if(tr&&tr!==r&&tr.parentNode===list){const rc=tr.getBoundingClientRect(),top=t.clientY<rc.top+rc.height/2;tr.classList.add(top?'over-t':'over-b');tgt={tr,top}}
     },{passive:false});
     const tend=move=>{
+      clearTimeout(lp);if(!armed){return}armed=false;
       clr();r.classList.remove('drag');dragging=false;
       if(move&&tgt){if(tgt.top)tgt.tr.before(r);else tgt.tr.after(r);onDone([...list.querySelectorAll('.row')])}
       tgt=null;setTimeout(tryApply,0);
@@ -790,7 +794,7 @@ async function boot(){
 boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // --- Autoactualizacion: compara la version embebida con version.json (siempre de la red) ---
-const APP_VER='e9f5d3de6459'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
+const APP_VER='b5aa35b2ca7b'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
 let verBusy=false;
 async function checkVersion(){
   if(verBusy||APP_VER.indexOf('__')===0||location.protocol!=='https:')return;
