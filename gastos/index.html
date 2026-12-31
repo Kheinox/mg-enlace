@@ -628,14 +628,16 @@ function totals(){
   const money=(base==null&&db.cash2==null)?null:(base||0)+(db.cash2||0);
   if(document.activeElement!==$('cash2'))$('cash2').value=db.cash2??'';
   $('cash2').style.display=fut?'none':'';
-  const prevPend=(cur>=real?Object.keys(db.months).filter(k=>k>=START&&k<real).reduce((s,k)=>s+db.months[k].filter(x=>!x.del&&!x.p&&x.g!=='ingreso').reduce((t,x)=>t+(+x.a||0),0),0):0);
+  // atrasados: todo lo que quedo sin marcar en meses anteriores (ingresos y gastos) sigue contando hasta marcarlo
+  const atr=cur>=real?Object.keys(db.months).filter(k=>k>=START&&k<real).sort().flatMap(k=>db.months[k].filter(x=>!x.del&&!x.p&&+x.a).map(x=>({m:k,n:x.n,v:(x.g==='ingreso'?1:-1)*(+x.a)}))):[];
+  const atrCob=atr.reduce((s,x)=>s+Math.max(0,x.v),0),atrPag=atr.reduce((s,x)=>s+Math.max(0,-x.v),0),prevPend=atrPag-atrCob;
   balView=money;endView=money==null?null:money-pend+pendIng-prevPend;
   if(document.activeElement!==$('cash'))$('cash').value=db.cash??'';
   $('cash').style.display=(fut||bk)?'none':'';$('cashProj').style.display=(fut||bk)?'':'none';
   if(money==null){$('tCashS').textContent='Sin saldo: escríbelo y se calcula todo';$('cashProj').textContent='—'}
   else if(!fut){$('tCashS').textContent='Tras pagar lo pendiente: '+eur.format(money-pend+pendIng-prevPend);if(bk){$('cashProj').textContent=eur.format(window.bankTotal);$('cashProj').className='v'}}
   else{
-    const nt=a=>a.filter(x=>!x.del).reduce((s,x)=>s+(x.g==='ingreso'?1:-1)*(+x.a||0),0);
+    const nt=a=>a.filter(x=>!x.del&&!x.p).reduce((s,x)=>s+(x.g==='ingreso'?1:-1)*(+x.a||0),0);
     const cm=(db.months[real]||[]).filter(x=>!x.del&&!x.p).reduce((s,x)=>s+(x.g==='ingreso'?-1:1)*(+x.a||0),0);
     let bal=money-cm-prevPend,last=db.months[real]||[];
     for(let m=shift(real,1);m<=cur;m=shift(m,1)){
@@ -646,7 +648,11 @@ function totals(){
     $('cashProj').textContent=eur.format(bal);$('cashProj').className='v '+(bal<0?'neg':'pos');
     $('tCashS').textContent='Previsto a fin de mes';
   }
-  const tp=$('tPrev');if(tp){tp.textContent=(money!=null&&prevPend>0.005)?'(−'+eur.format(prevPend)+' del mes anterior)':'';tp.style.display=tp.textContent?'block':'none'}
+  const tp=$('tPrev');if(tp){
+    const mes=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('es-ES',{month:'short'})};
+    const tot=[atrCob?'+'+eur.format(atrCob)+' por cobrar':'',atrPag?'−'+eur.format(atrPag)+' por pagar':''].filter(Boolean).join(' · ');
+    tp.textContent=(money!=null&&atr.length)?['Incluye atrasados: '+tot,...atr.map(x=>mes(x.m)+' · '+(x.n||'sin nombre')+' '+(x.v>0?'+':'−')+eur.format(Math.abs(x.v)))].join('\n'):'';
+    tp.style.whiteSpace='pre-line';tp.style.display=tp.textContent?'block':'none'}
   if(typeof DEBT_SETS!=='undefined')debtTotals(DEBT_SETS[1]);
   const owedP=(db.owed||[]).reduce((s,x)=>s+Math.max(0,(+x.t||0)-(+x.p||0)),0);
   $('tOwed').textContent=endView==null?'—':eur.format(endView+owedP);
@@ -705,9 +711,9 @@ function renderDebtSet(S){
     n.value=it.n;t.value=it.t;p.value=it.p||0;
     const upd=()=>{const v=(+it.t||0)-(+it.p||0);pe.textContent=eur.format(Math.max(0,v));r.classList.toggle('done',v<=0&&(+it.t||0)>0);debtTotals(S)};
     n.oninput=()=>{it.n=n.value;save()};
-    t.oninput=()=>{it.t=parseFloat(t.value)||0;save();upd()};
-    p.oninput=()=>{it.p=parseFloat(p.value)||0;save();upd()};
-    r.querySelector('.x').onclick=()=>{if(!confirm(S.ask))return;db[S.key]=db[S.key].filter(x=>x!==it);save();renderDebtSet(S)};
+    t.oninput=()=>{it.t=parseFloat(t.value)||0;save();upd();totals()};
+    p.oninput=()=>{it.p=parseFloat(p.value)||0;save();upd();totals()};
+    r.querySelector('.x').onclick=()=>{if(!confirm(S.ask))return;db[S.key]=db[S.key].filter(x=>x!==it);save();renderDebtSet(S);totals()};
     upd();list.appendChild(r);
   });
   const rowIt=new Map();db[S.key].forEach((it,i)=>rowIt.set(list.children[i],it));
@@ -794,7 +800,7 @@ async function boot(){
 boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // --- Autoactualizacion: compara la version embebida con version.json (siempre de la red) ---
-const APP_VER='b5aa35b2ca7b'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
+const APP_VER='eb43d64bd3a7'; // publicar_web.py la sustituye al publicar; en local se queda sin sustituir
 let verBusy=false;
 async function checkVersion(){
   if(verBusy||APP_VER.indexOf('__')===0||location.protocol!=='https:')return;
